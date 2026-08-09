@@ -44,14 +44,15 @@ export const Badge: React.FC<BadgeProps> = ({
   );
 };
 
-export const CompatibilityBadge: React.FC<{ status: CompatibilityStatus; reason?: string; className?: string }> = ({
-  status,
-  reason,
-  className,
-}) => {
+export const CompatibilityBadge: React.FC<{
+  status: CompatibilityStatus;
+  reason?: string;
+  className?: string;
+  size?: 'sm' | 'md';
+}> = ({ status, reason, className, size = 'md' }) => {
   if (status === 'COMPATIBLE') {
     return (
-      <Badge variant="compatible" className={className}>
+      <Badge variant="compatible" size={size} className={className}>
         <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
         <span>✓ 100% Compatible</span>
       </Badge>
@@ -60,7 +61,7 @@ export const CompatibilityBadge: React.FC<{ status: CompatibilityStatus; reason?
 
   if (status === 'PARTIAL') {
     return (
-      <Badge variant="partial" className={className}>
+      <Badge variant="partial" size={size} className={className}>
         <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
         <span>⚠ Slower Speed Match</span>
       </Badge>
@@ -68,7 +69,7 @@ export const CompatibilityBadge: React.FC<{ status: CompatibilityStatus; reason?
   }
 
   return (
-    <Badge variant="incompatible" className={className}>
+    <Badge variant="incompatible" size={size} className={className}>
       <XCircle className="w-3.5 h-3.5 shrink-0" />
       <span>✕ Incompatible Plug</span>
     </Badge>

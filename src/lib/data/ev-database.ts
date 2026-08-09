@@ -1,4 +1,4 @@
-import { ConnectorType, PresetEVModel } from '../types';
+import { ConnectorType, PresetEVModel, TwoWheelerManufacturerInfo, VehicleCategory } from '../types';
 
 export interface ConnectorInfo {
   type: ConnectorType;
@@ -13,49 +13,699 @@ export const CONNECTOR_DESCRIPTIONS: Record<ConnectorType, ConnectorInfo> = {
   CCS2: {
     type: 'CCS2',
     name: 'Combined Charging System 2',
-    region: 'Europe, India, Australia & Global Standard',
-    description: 'Combines Type 2 AC plug with 2 DC pins below. Dominant DC fast charging standard for non-Tesla EVs globally.',
+    region: 'Standard for Electric Cars in India, Europe & Worldwide',
+    description: 'Combines Type 2 AC socket with 2 large high-voltage DC fast-charging pins below.',
     maxPowerDescription: 'Supports up to 350 kW DC fast charging and 22 kW AC.',
     isPopular: true,
   },
   'Type 2': {
     type: 'Type 2',
-    name: 'Mennekes Type 2 AC',
-    region: 'Europe, India, Asia Pacific',
-    description: 'Standard 7-pin AC plug used for wallboxes, home chargers, and public AC slow/fast destination charging.',
-    maxPowerDescription: 'Supports up to 22 kW 3-phase or 7.4 kW 1-phase AC charging.',
+    name: 'Type 2 / Mennekes (Universal AC Standard)',
+    region: 'Universal for Electric Scooters/Bikes, Home Wallboxes & Public AC',
+    description: 'Standard 7-pin AC plug used by all major electric two-wheelers, home sockets, and public AC slow/fast destination charging.',
+    maxPowerDescription: 'Supports 3.3 kW single-phase (ideal for 2-wheelers) up to 22 kW 3-phase AC.',
     isPopular: true,
   },
   NACS: {
     type: 'NACS',
     name: 'North American Charging Standard (Tesla)',
-    region: 'North America & Expanding Globally',
-    description: 'Tesla supercharger plug design now adopted by Ford, GM, Rivian, Hyundai, and major automakers.',
-    maxPowerDescription: 'Supports up to 250+ kW DC fast charging and single/3-phase AC.',
+    region: 'North America & expanding globally',
+    description: 'Tesla supercharger plug design now adopted by major automakers.',
+    maxPowerDescription: 'Supports up to 250+ kW DC fast charging.',
     isPopular: true,
   },
   CHAdeMO: {
     type: 'CHAdeMO',
     name: 'CHAdeMO DC Fast Plug',
-    region: 'Japan & Older Global Models',
-    description: 'Round Japanese DC fast charging standard used by Nissan Leaf and Mitsubishi i-MiEV.',
-    maxPowerDescription: 'Supports up to 50 kW - 100 kW DC fast charging.',
+    region: 'Japan & select legacy models',
+    description: 'Round Japanese DC fast charging standard used by Nissan Leaf and select models.',
+    maxPowerDescription: 'Supports 50 kW - 100 kW DC fast charging.',
     isPopular: false,
   },
   'GB/T': {
     type: 'GB/T',
     name: 'Guobiao National Standard',
     region: 'China & Select Export Vehicles',
-    description: 'National Chinese EV standard plug for both AC and DC high speed charging.',
+    description: 'Chinese national EV standard plug for AC and DC charging.',
     maxPowerDescription: 'Supports up to 250 kW DC fast charging.',
     isPopular: false,
   },
+  'Proprietary AC/DC': {
+    type: 'Proprietary AC/DC',
+    name: 'Manufacturer Specific Port',
+    region: 'Brand-specific fast charging stations',
+    description: 'Brand-specific charging interface designed for dedicated manufacturer charging networks.',
+    maxPowerDescription: 'Supports manufacturer specific fast-charging protocols.',
+    isPopular: true,
+  },
 };
 
+export const TWO_WHEELER_MANUFACTURERS: TwoWheelerManufacturerInfo[] = [
+  {
+    id: 'ola',
+    name: 'Ola Electric',
+    tagline: 'India’s largest electric scooter maker',
+    popularModels: ['S1 Pro Gen 2', 'S1 Air', 'S1 X', 'Roadster'],
+    chargingNetworkName: 'Ola Hypercharger Network',
+    isProprietaryFastCharging: true,
+    accentColor: '#00FF66',
+  },
+  {
+    id: 'ather',
+    name: 'Ather Energy',
+    tagline: 'Pioneering smart performance electric scooters',
+    popularModels: ['450X Gen 3', '450S', 'Rizta Z', '450 Apex'],
+    chargingNetworkName: 'Ather Grid Fast Network',
+    isProprietaryFastCharging: true,
+    accentColor: '#00E5FF',
+  },
+  {
+    id: 'bajaj',
+    name: 'Bajaj Chetak',
+    tagline: 'Iconic all-metal retro electric scooters',
+    popularModels: ['Chetak Premium', 'Chetak Urbane', 'Chetak 2901'],
+    chargingNetworkName: 'Bajaj Chetak Hubs & Public AC',
+    isProprietaryFastCharging: false,
+    accentColor: '#3B82F6',
+  },
+  {
+    id: 'tvs',
+    name: 'TVS Electric',
+    tagline: 'Reliable, connected family electric scooters',
+    popularModels: ['iQube ST', 'iQube S', 'iQube Standard', 'TVS X'],
+    chargingNetworkName: 'TVS SmartXonnect Network',
+    isProprietaryFastCharging: false,
+    accentColor: '#A855F7',
+  },
+  {
+    id: 'vida',
+    name: 'Vida (Hero MotoCorp)',
+    tagline: 'Electric scooters with removable dual batteries',
+    popularModels: ['Vida V1 Pro', 'Vida V1 Plus'],
+    chargingNetworkName: 'Vida Fast Charging Network (Hero Hubs)',
+    isProprietaryFastCharging: true,
+    accentColor: '#EC4899',
+  },
+  {
+    id: 'ultraviolette',
+    name: 'Ultraviolette',
+    tagline: 'High-performance electric superbikes',
+    popularModels: ['F77 Mach 2 Recon', 'F77 Standard'],
+    chargingNetworkName: 'Ultraviolette Supernova Fast Network',
+    isProprietaryFastCharging: true,
+    accentColor: '#EAB308',
+  },
+  {
+    id: 'revolt',
+    name: 'Revolt Motors',
+    tagline: 'India’s pioneering electric motorcycles',
+    popularModels: ['RV400', 'RV400 BRZ'],
+    chargingNetworkName: 'Revolt Switch Swap Stations & 15A Sockets',
+    isProprietaryFastCharging: false,
+    accentColor: '#EF4444',
+  },
+  {
+    id: 'simple',
+    name: 'Simple Energy',
+    tagline: 'Long-range high performance electric scooters',
+    popularModels: ['Simple One', 'Simple Dot One'],
+    chargingNetworkName: 'Simple Loop Network',
+    isProprietaryFastCharging: true,
+    accentColor: '#00FF66',
+  },
+  {
+    id: 'river',
+    name: 'River',
+    tagline: 'The SUV of electric scooters',
+    popularModels: ['Indie'],
+    chargingNetworkName: 'River 800W Home & Public AC Sockets',
+    isProprietaryFastCharging: false,
+    accentColor: '#06B6D4',
+  },
+  {
+    id: 'oben',
+    name: 'Oben Electric',
+    tagline: 'Indigenous high-speed electric motorbikes',
+    popularModels: ['Rorr'],
+    chargingNetworkName: 'Oben Fast Charge 15A Network',
+    isProprietaryFastCharging: false,
+    accentColor: '#F97316',
+  },
+  {
+    id: 'matter',
+    name: 'Matter',
+    tagline: 'Geared electric motorcycles with liquid cooling',
+    popularModels: ['AERA 5000', 'AERA 5000+'],
+    chargingNetworkName: 'Matter 5A Onboard & Public AC',
+    isProprietaryFastCharging: false,
+    accentColor: '#10B981',
+  },
+  {
+    id: 'hero_electric',
+    name: 'Hero Electric',
+    tagline: 'Affordable city commuter electric two-wheelers',
+    popularModels: ['Optima CX', 'Nyx', 'Photon'],
+    chargingNetworkName: 'Standard 5A/15A Portable Charging',
+    isProprietaryFastCharging: false,
+    accentColor: '#6B7280',
+  },
+  {
+    id: 'ampere',
+    name: 'Ampere Electric',
+    tagline: 'Smart everyday electric scooters by Greaves',
+    popularModels: ['Nexus', 'Primus', 'Magnus EX'],
+    chargingNetworkName: 'Ampere Home & Public 5A/15A AC',
+    isProprietaryFastCharging: false,
+    accentColor: '#6366F1',
+  },
+];
+
 export const PRESET_EV_DATABASE: PresetEVModel[] = [
+  // ==========================================
+  // ELECTRIC TWO-WHEELERS (SCOOTERS & BIKES)
+  // ==========================================
+  {
+    brand: 'Ola Electric',
+    model: 'S1 Pro',
+    category: 'two_wheeler',
+    series: 'S1 Series',
+    variants: [
+      {
+        name: 'S1 Pro Gen 2 (4 kWh)',
+        batteryCapacityKwh: 4.0,
+        connectorType: 'Type 2',
+        maxAcKw: 3.3,
+        maxDcKw: 15,
+        claimedRangeKm: 195,
+        twoWheelerCharging: {
+          homeCharging: {
+            supported: true,
+            socketType: '5A / 15A Home Socket',
+            typicalTimeHours: '6.5 Hours (0-100%)',
+            description: 'Charge using standard portable 750W home charger included with your scooter.',
+          },
+          fastCharging: {
+            supported: true,
+            networkName: 'Ola Hypercharger Network',
+            maxPowerKw: 15,
+            speedPerMin: '50 km range in 15 mins',
+            isProprietary: true,
+            description: 'Dedicated Ola Hypercharger stations located at malls, fuel stations & city hubs.',
+          },
+          compatibleNetworks: ['Ola Hypercharger', 'Type 2 Public AC', 'Standard 15A Sockets'],
+          notes: 'Supports Hypercharger proprietary protocol and open Type 2 AC stations.',
+        },
+      },
+      {
+        name: 'S1 Pro Gen 1 (4 kWh)',
+        batteryCapacityKwh: 4.0,
+        connectorType: 'Type 2',
+        maxAcKw: 3.3,
+        maxDcKw: 10,
+        claimedRangeKm: 181,
+        twoWheelerCharging: {
+          homeCharging: {
+            supported: true,
+            socketType: '5A / 15A Home Socket',
+            typicalTimeHours: '6.5 Hours (0-100%)',
+            description: 'Standard 750W portable charger included.',
+          },
+          fastCharging: {
+            supported: true,
+            networkName: 'Ola Hypercharger Network',
+            maxPowerKw: 10,
+            speedPerMin: '40 km range in 15 mins',
+            isProprietary: true,
+            description: 'Ola Hypercharger fast charging supported.',
+          },
+          compatibleNetworks: ['Ola Hypercharger', 'Type 2 Public AC'],
+        },
+      },
+    ],
+  },
+  {
+    brand: 'Ola Electric',
+    model: 'S1 Air',
+    category: 'two_wheeler',
+    series: 'S1 Series',
+    variants: [
+      {
+        name: 'S1 Air (3 kWh)',
+        batteryCapacityKwh: 3.0,
+        connectorType: 'Type 2',
+        maxAcKw: 3.3,
+        maxDcKw: 0,
+        claimedRangeKm: 151,
+        twoWheelerCharging: {
+          homeCharging: {
+            supported: true,
+            socketType: '5A Standard Socket',
+            typicalTimeHours: '5 Hours (0-100%)',
+            description: 'Included 500W portable home charger.',
+          },
+          fastCharging: {
+            supported: false,
+            maxPowerKw: 0,
+            isProprietary: false,
+            description: 'S1 Air does not support DC fast charging; uses AC standard charging only.',
+          },
+          compatibleNetworks: ['Type 2 Public AC Stations', '5A / 15A Sockets'],
+        },
+      },
+    ],
+  },
+  {
+    brand: 'Ola Electric',
+    model: 'S1 X',
+    category: 'two_wheeler',
+    series: 'S1 Series',
+    variants: [
+      {
+        name: 'S1 X+ (4 kWh)',
+        batteryCapacityKwh: 4.0,
+        connectorType: 'Type 2',
+        maxAcKw: 3.3,
+        maxDcKw: 0,
+        claimedRangeKm: 190,
+        twoWheelerCharging: {
+          homeCharging: {
+            supported: true,
+            socketType: '5A Socket',
+            typicalTimeHours: '6.5 Hours',
+            description: 'Home 500W portable charger.',
+          },
+          fastCharging: {
+            supported: false,
+            maxPowerKw: 0,
+            isProprietary: false,
+            description: 'AC standard charging only.',
+          },
+          compatibleNetworks: ['Type 2 Public AC', '15A Sockets'],
+        },
+      },
+      {
+        name: 'S1 X (3 kWh)',
+        batteryCapacityKwh: 3.0,
+        connectorType: 'Type 2',
+        maxAcKw: 3.3,
+        maxDcKw: 0,
+        claimedRangeKm: 143,
+        twoWheelerCharging: {
+          homeCharging: {
+            supported: true,
+            socketType: '5A Socket',
+            typicalTimeHours: '5 Hours',
+            description: 'Home portable charger.',
+          },
+          fastCharging: {
+            supported: false,
+            maxPowerKw: 0,
+            isProprietary: false,
+            description: 'AC standard charging.',
+          },
+          compatibleNetworks: ['Type 2 Public AC', '15A Sockets'],
+        },
+      },
+    ],
+  },
+  {
+    brand: 'Ather Energy',
+    model: '450X',
+    category: 'two_wheeler',
+    series: '450 Series',
+    variants: [
+      {
+        name: '450X Gen 3 (3.7 kWh Pack)',
+        batteryCapacityKwh: 3.7,
+        connectorType: 'Type 2',
+        maxAcKw: 3.3,
+        maxDcKw: 15,
+        claimedRangeKm: 150,
+        twoWheelerCharging: {
+          homeCharging: {
+            supported: true,
+            socketType: 'Ather Dot / 5A Socket',
+            typicalTimeHours: '5.5 Hours (0-100%)',
+            description: 'Charge using Ather Dot Home Wallbox or portable 5A charger.',
+          },
+          fastCharging: {
+            supported: true,
+            networkName: 'Ather Grid Fast Network',
+            maxPowerKw: 15,
+            speedPerMin: '1.5 km / min (0-80% in 45 mins)',
+            isProprietary: true,
+            description: 'High-speed Ather Grid public stations spread across 100+ Indian cities.',
+          },
+          compatibleNetworks: ['Ather Grid', 'Bharat AC001', 'Type 2 Public AC'],
+          notes: 'Ather fast charging is authenticated automatically via vehicle VIN at Ather Grid.',
+        },
+      },
+      {
+        name: '450X (2.9 kWh Pack)',
+        batteryCapacityKwh: 2.9,
+        connectorType: 'Type 2',
+        maxAcKw: 3.3,
+        maxDcKw: 15,
+        claimedRangeKm: 111,
+        twoWheelerCharging: {
+          homeCharging: {
+            supported: true,
+            socketType: 'Ather Dot / 5A Socket',
+            typicalTimeHours: '4.5 Hours',
+            description: 'Home wallbox or portable charger.',
+          },
+          fastCharging: {
+            supported: true,
+            networkName: 'Ather Grid Fast Network',
+            maxPowerKw: 15,
+            speedPerMin: '1.5 km / min',
+            isProprietary: true,
+            description: 'Ather Grid stations.',
+          },
+          compatibleNetworks: ['Ather Grid', 'Type 2 Public AC'],
+        },
+      },
+    ],
+  },
+  {
+    brand: 'Ather Energy',
+    model: 'Rizta',
+    category: 'two_wheeler',
+    series: 'Rizta Series',
+    variants: [
+      {
+        name: 'Rizta Z (3.7 kWh Family Pack)',
+        batteryCapacityKwh: 3.7,
+        connectorType: 'Type 2',
+        maxAcKw: 3.3,
+        maxDcKw: 15,
+        claimedRangeKm: 160,
+        twoWheelerCharging: {
+          homeCharging: {
+            supported: true,
+            socketType: 'Ather Duo / 5A Socket',
+            typicalTimeHours: '5.5 Hours',
+            description: 'Dual-use home and portable charger.',
+          },
+          fastCharging: {
+            supported: true,
+            networkName: 'Ather Grid Fast Network',
+            maxPowerKw: 15,
+            speedPerMin: '1.5 km / min',
+            isProprietary: true,
+            description: 'Full compatibility with all Ather Grid public stations.',
+          },
+          compatibleNetworks: ['Ather Grid', 'Type 2 Public AC'],
+        },
+      },
+    ],
+  },
+  {
+    brand: 'Bajaj Chetak',
+    model: 'Chetak',
+    category: 'two_wheeler',
+    series: 'Chetak Line',
+    variants: [
+      {
+        name: 'Chetak Premium (3.2 kWh)',
+        batteryCapacityKwh: 3.2,
+        connectorType: 'Type 2',
+        maxAcKw: 3.3,
+        maxDcKw: 0,
+        claimedRangeKm: 126,
+        twoWheelerCharging: {
+          homeCharging: {
+            supported: true,
+            socketType: '5A Standard AC Home Socket',
+            typicalTimeHours: '3.5 Hours (0-80%) / 4.5 Hours (100%)',
+            description: 'Standard 800W onboard charging cable fits any domestic 3-pin 5A socket.',
+          },
+          fastCharging: {
+            supported: false,
+            maxPowerKw: 0,
+            isProprietary: false,
+            description: 'Optimized for domestic & destination AC charging to maximize battery longevity.',
+          },
+          compatibleNetworks: ['Bajaj Chetak Hubs', 'Type 2 AC Stations', '5A/15A Public Sockets'],
+        },
+      },
+      {
+        name: 'Chetak Urbane (2.9 kWh)',
+        batteryCapacityKwh: 2.9,
+        connectorType: 'Type 2',
+        maxAcKw: 3.3,
+        maxDcKw: 0,
+        claimedRangeKm: 113,
+        twoWheelerCharging: {
+          homeCharging: {
+            supported: true,
+            socketType: '5A Home Socket',
+            typicalTimeHours: '4 Hours (0-100%)',
+            description: 'Standard domestic plug.',
+          },
+          fastCharging: {
+            supported: false,
+            maxPowerKw: 0,
+            isProprietary: false,
+            description: 'AC standard charging only.',
+          },
+          compatibleNetworks: ['Type 2 Public AC', '5A/15A Sockets'],
+        },
+      },
+    ],
+  },
+  {
+    brand: 'TVS Electric',
+    model: 'iQube',
+    category: 'two_wheeler',
+    series: 'iQube Series',
+    variants: [
+      {
+        name: 'iQube ST (5.1 kWh Long Range)',
+        batteryCapacityKwh: 5.1,
+        connectorType: 'Type 2',
+        maxAcKw: 3.3,
+        maxDcKw: 0,
+        claimedRangeKm: 150,
+        twoWheelerCharging: {
+          homeCharging: {
+            supported: true,
+            socketType: '650W / 950W Home Socket',
+            typicalTimeHours: '4.5 Hours (0-80%)',
+            description: 'Smart portable off-board charger with auto cutoff.',
+          },
+          fastCharging: {
+            supported: false,
+            maxPowerKw: 0,
+            isProprietary: false,
+            description: 'Fast destination AC charging supported.',
+          },
+          compatibleNetworks: ['TVS SmartXonnect Network', 'Type 2 Public AC', '15A Sockets'],
+        },
+      },
+    ],
+  },
+  {
+    brand: 'Vida (Hero)',
+    model: 'Vida V1',
+    category: 'two_wheeler',
+    series: 'V1 Series',
+    variants: [
+      {
+        name: 'Vida V1 Pro (3.94 kWh Removable Dual Pack)',
+        batteryCapacityKwh: 3.94,
+        connectorType: 'Type 2',
+        maxAcKw: 3.3,
+        maxDcKw: 10,
+        claimedRangeKm: 165,
+        twoWheelerCharging: {
+          homeCharging: {
+            supported: true,
+            socketType: 'Removable Battery + 5A Socket',
+            typicalTimeHours: '5.5 Hours (0-100%)',
+            description: 'Dual removable battery packs can be detached and charged inside your apartment or home.',
+          },
+          fastCharging: {
+            supported: true,
+            networkName: 'Vida Fast Charging Network (Hero Hubs)',
+            maxPowerKw: 10,
+            speedPerMin: '1.2 km / min',
+            isProprietary: true,
+            description: 'Hero MotoCorp Vida public fast-charging network.',
+          },
+          compatibleNetworks: ['Vida Fast Hubs', 'Type 2 AC Public Stations', 'Home 5A Sockets'],
+        },
+      },
+    ],
+  },
+  {
+    brand: 'Ultraviolette',
+    model: 'F77 Mach 2',
+    category: 'two_wheeler',
+    series: 'F77 Series',
+    variants: [
+      {
+        name: 'F77 Mach 2 Recon (10.3 kWh Superbike)',
+        batteryCapacityKwh: 10.3,
+        connectorType: 'Type 2',
+        maxAcKw: 3.3,
+        maxDcKw: 25,
+        claimedRangeKm: 323,
+        twoWheelerCharging: {
+          homeCharging: {
+            supported: true,
+            socketType: '1.3 kW Standard / 3.3 kW Boost Home Charger',
+            typicalTimeHours: '3 Hours (0-80% with Boost Charger)',
+            description: 'High-power AC home charging.',
+          },
+          fastCharging: {
+            supported: true,
+            networkName: 'Ultraviolette Supernova DC Network',
+            maxPowerKw: 25,
+            speedPerMin: '20% to 80% in 45 mins',
+            isProprietary: true,
+            description: 'Supernova ultra-fast charging stations along major highway corridors.',
+          },
+          compatibleNetworks: ['Ultraviolette Supernova', 'Type 2 AC Fast', '15A Sockets'],
+        },
+      },
+    ],
+  },
+  {
+    brand: 'Revolt Motors',
+    model: 'RV400',
+    category: 'two_wheeler',
+    series: 'RV Series',
+    variants: [
+      {
+        name: 'RV400 (3.24 kWh)',
+        batteryCapacityKwh: 3.24,
+        connectorType: 'Type 2',
+        maxAcKw: 3.3,
+        maxDcKw: 0,
+        claimedRangeKm: 150,
+        twoWheelerCharging: {
+          homeCharging: {
+            supported: true,
+            socketType: '15A 3-pin Socket / Detachable Battery',
+            typicalTimeHours: '4.5 Hours (0-100%)',
+            description: 'Detachable battery pack can be swapped or charged at any standard wall socket.',
+          },
+          fastCharging: {
+            supported: false,
+            maxPowerKw: 0,
+            isProprietary: false,
+            description: 'Battery swap stations available in select cities.',
+          },
+          compatibleNetworks: ['Revolt Switch Swap Stations', 'Standard 15A Sockets'],
+        },
+      },
+    ],
+  },
+  {
+    brand: 'Simple Energy',
+    model: 'Simple One',
+    category: 'two_wheeler',
+    series: 'One Series',
+    variants: [
+      {
+        name: 'Simple One (5.0 kWh Extended Range)',
+        batteryCapacityKwh: 5.0,
+        connectorType: 'Type 2',
+        maxAcKw: 3.3,
+        maxDcKw: 15,
+        claimedRangeKm: 212,
+        twoWheelerCharging: {
+          homeCharging: {
+            supported: true,
+            socketType: '750W Home Wall Charger',
+            typicalTimeHours: '5.5 Hours',
+            description: 'Fixed + removable dual battery system.',
+          },
+          fastCharging: {
+            supported: true,
+            networkName: 'Simple Loop Network',
+            maxPowerKw: 15,
+            speedPerMin: '1.5 km / min',
+            isProprietary: true,
+            description: 'Simple Loop fast charging.',
+          },
+          compatibleNetworks: ['Simple Loop', 'Type 2 Public AC'],
+        },
+      },
+    ],
+  },
+  {
+    brand: 'River',
+    model: 'Indie',
+    category: 'two_wheeler',
+    series: 'Indie Line',
+    variants: [
+      {
+        name: 'Indie (4 kWh)',
+        batteryCapacityKwh: 4.0,
+        connectorType: 'Type 2',
+        maxAcKw: 3.3,
+        maxDcKw: 0,
+        claimedRangeKm: 161,
+        twoWheelerCharging: {
+          homeCharging: {
+            supported: true,
+            socketType: '800W Standard Socket',
+            typicalTimeHours: '5 Hours (0-80%)',
+            description: 'Standard domestic plug.',
+          },
+          fastCharging: {
+            supported: false,
+            maxPowerKw: 0,
+            isProprietary: false,
+            description: 'AC standard charging only.',
+          },
+          compatibleNetworks: ['Type 2 Public AC', '15A Sockets'],
+        },
+      },
+    ],
+  },
+  {
+    brand: 'Oben Electric',
+    model: 'Rorr',
+    category: 'two_wheeler',
+    series: 'Rorr Line',
+    variants: [
+      {
+        name: 'Rorr (4.4 kWh High Speed Bike)',
+        batteryCapacityKwh: 4.4,
+        connectorType: 'Type 2',
+        maxAcKw: 3.3,
+        maxDcKw: 0,
+        claimedRangeKm: 187,
+        twoWheelerCharging: {
+          homeCharging: {
+            supported: true,
+            socketType: '15A Home Socket',
+            typicalTimeHours: '2 Hours (0-80% Fast Home Charge)',
+            description: 'Fast home charging on standard 15A power plug.',
+          },
+          fastCharging: {
+            supported: false,
+            maxPowerKw: 0,
+            isProprietary: false,
+            description: 'Fast AC charging via 15A socket.',
+          },
+          compatibleNetworks: ['Type 2 AC', '15A Sockets'],
+        },
+      },
+    ],
+  },
+
+  // ==========================================
+  // ELECTRIC CARS & 4-WHEELERS
+  // ==========================================
   {
     brand: 'Tata Motors',
     model: 'Nexon EV',
+    category: 'car',
+    series: 'Nexon Line',
     variants: [
       {
         name: 'Nexon EV Max / Long Range (XZ+)',
@@ -86,6 +736,8 @@ export const PRESET_EV_DATABASE: PresetEVModel[] = [
   {
     brand: 'Tata Motors',
     model: 'Curvv EV',
+    category: 'car',
+    series: 'Curvv Line',
     variants: [
       {
         name: 'Curvv.ev 55 kWh Long Range',
@@ -107,7 +759,33 @@ export const PRESET_EV_DATABASE: PresetEVModel[] = [
   },
   {
     brand: 'Tata Motors',
+    model: 'Punch EV',
+    category: 'car',
+    series: 'Punch Line',
+    variants: [
+      {
+        name: 'Punch.ev Long Range (35 kWh)',
+        batteryCapacityKwh: 35.0,
+        connectorType: 'CCS2',
+        maxAcKw: 7.2,
+        maxDcKw: 50,
+        claimedRangeKm: 421,
+      },
+      {
+        name: 'Punch.ev Medium Range (25 kWh)',
+        batteryCapacityKwh: 25.0,
+        connectorType: 'CCS2',
+        maxAcKw: 3.3,
+        maxDcKw: 30,
+        claimedRangeKm: 315,
+      },
+    ],
+  },
+  {
+    brand: 'Tata Motors',
     model: 'Tiago EV',
+    category: 'car',
+    series: 'Tiago Line',
     variants: [
       {
         name: 'Tiago EV Long Range (24 kWh)',
@@ -117,19 +795,37 @@ export const PRESET_EV_DATABASE: PresetEVModel[] = [
         maxDcKw: 25,
         claimedRangeKm: 315,
       },
+    ],
+  },
+  {
+    brand: 'Mahindra',
+    model: 'XUV400 EV',
+    category: 'car',
+    series: 'XUV Line',
+    variants: [
       {
-        name: 'Tiago EV Medium Range (19.2 kWh)',
-        batteryCapacityKwh: 19.2,
+        name: 'XUV400 EL Pro (39.4 kWh)',
+        batteryCapacityKwh: 39.4,
+        connectorType: 'CCS2',
+        maxAcKw: 7.2,
+        maxDcKw: 50,
+        claimedRangeKm: 456,
+      },
+      {
+        name: 'XUV400 EC Pro (34.5 kWh)',
+        batteryCapacityKwh: 34.5,
         connectorType: 'CCS2',
         maxAcKw: 3.3,
-        maxDcKw: 25,
-        claimedRangeKm: 250,
+        maxDcKw: 50,
+        claimedRangeKm: 375,
       },
     ],
   },
   {
     brand: 'Tesla',
     model: 'Model 3',
+    category: 'car',
+    series: 'Model 3 Line',
     variants: [
       {
         name: 'Model 3 Long Range Dual Motor',
@@ -147,19 +843,13 @@ export const PRESET_EV_DATABASE: PresetEVModel[] = [
         maxDcKw: 170,
         claimedRangeKm: 513,
       },
-      {
-        name: 'Model 3 Performance',
-        batteryCapacityKwh: 75.0,
-        connectorType: 'CCS2',
-        maxAcKw: 11.0,
-        maxDcKw: 250,
-        claimedRangeKm: 528,
-      },
     ],
   },
   {
     brand: 'Tesla',
     model: 'Model Y',
+    category: 'car',
+    series: 'Model Y Line',
     variants: [
       {
         name: 'Model Y Long Range AWD',
@@ -169,19 +859,13 @@ export const PRESET_EV_DATABASE: PresetEVModel[] = [
         maxDcKw: 250,
         claimedRangeKm: 533,
       },
-      {
-        name: 'Model Y RWD',
-        batteryCapacityKwh: 60.0,
-        connectorType: 'CCS2',
-        maxAcKw: 11.0,
-        maxDcKw: 170,
-        claimedRangeKm: 455,
-      },
     ],
   },
   {
     brand: 'Hyundai',
     model: 'Ioniq 5',
+    category: 'car',
+    series: 'Ioniq Line',
     variants: [
       {
         name: 'Ioniq 5 RWD Long Range (72.6 kWh)',
@@ -191,19 +875,29 @@ export const PRESET_EV_DATABASE: PresetEVModel[] = [
         maxDcKw: 240,
         claimedRangeKm: 631,
       },
+    ],
+  },
+  {
+    brand: 'MG Motors',
+    model: 'Windsor EV',
+    category: 'car',
+    series: 'Windsor Line',
+    variants: [
       {
-        name: 'Ioniq 5 AWD Ultra (84 kWh)',
-        batteryCapacityKwh: 84.0,
+        name: 'Windsor EV Essence (38 kWh)',
+        batteryCapacityKwh: 38.0,
         connectorType: 'CCS2',
-        maxAcKw: 11.0,
-        maxDcKw: 260,
-        claimedRangeKm: 570,
+        maxAcKw: 7.4,
+        maxDcKw: 50,
+        claimedRangeKm: 331,
       },
     ],
   },
   {
     brand: 'MG Motors',
     model: 'ZS EV',
+    category: 'car',
+    series: 'ZS Line',
     variants: [
       {
         name: 'ZS EV Exclusive Pro (50.3 kWh)',
@@ -218,6 +912,8 @@ export const PRESET_EV_DATABASE: PresetEVModel[] = [
   {
     brand: 'MG Motors',
     model: 'Comet EV',
+    category: 'car',
+    series: 'Comet Line',
     variants: [
       {
         name: 'Comet EV Plush (17.3 kWh)',
@@ -232,6 +928,8 @@ export const PRESET_EV_DATABASE: PresetEVModel[] = [
   {
     brand: 'Kia',
     model: 'EV6',
+    category: 'car',
+    series: 'EV6 Line',
     variants: [
       {
         name: 'EV6 GT-Line AWD (77.4 kWh)',
@@ -246,6 +944,8 @@ export const PRESET_EV_DATABASE: PresetEVModel[] = [
   {
     brand: 'BMW',
     model: 'i4',
+    category: 'car',
+    series: 'i4 Line',
     variants: [
       {
         name: 'i4 eDrive40 (83.9 kWh)',
@@ -260,6 +960,8 @@ export const PRESET_EV_DATABASE: PresetEVModel[] = [
   {
     brand: 'BYD',
     model: 'Atto 3',
+    category: 'car',
+    series: 'Atto Line',
     variants: [
       {
         name: 'Atto 3 Extended Range (60.48 kWh)',
@@ -272,16 +974,18 @@ export const PRESET_EV_DATABASE: PresetEVModel[] = [
     ],
   },
   {
-    brand: 'Mahindra',
-    model: 'XUV400 EV',
+    brand: 'BYD',
+    model: 'Seal',
+    category: 'car',
+    series: 'Seal Line',
     variants: [
       {
-        name: 'XUV400 EL Pro (39.4 kWh)',
-        batteryCapacityKwh: 39.4,
+        name: 'Seal Performance AWD (82.56 kWh)',
+        batteryCapacityKwh: 82.56,
         connectorType: 'CCS2',
-        maxAcKw: 7.2,
-        maxDcKw: 50,
-        claimedRangeKm: 456,
+        maxAcKw: 7.0,
+        maxDcKw: 150,
+        claimedRangeKm: 580,
       },
     ],
   },
