@@ -514,6 +514,12 @@ export default function TripPlannerPage() {
               <ChargingMap
                 userLat={tripPlan.originLat}
                 userLng={tripPlan.originLng}
+                userLocationName={tripPlan.originName}
+                destination={{
+                  name: tripPlan.destinationName,
+                  lat: tripPlan.destinationLat,
+                  lng: tripPlan.destinationLng,
+                }}
                 stations={tripPlan.chargingStops.map((s) => s.station)}
                 activeVehicle={activeVehicle}
                 onSelectStation={(st) => {

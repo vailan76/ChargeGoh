@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useEV } from '@/lib/context/ev-context';
 import { isTwoWheeler } from '@/lib/services/compatibility-engine';
@@ -19,6 +19,8 @@ import {
   SlidersHorizontal,
   ChevronDown,
   ShieldCheck,
+  Edit2,
+  X,
 } from 'lucide-react';
 
 interface SmartDiscoveryHeaderProps {
@@ -26,11 +28,13 @@ interface SmartDiscoveryHeaderProps {
   onBatteryChange: (pct: number) => void;
   estimatedRemainingKm: number;
   isFallbackRange: boolean;
+  currentLocationName: string;
   onUseCurrentLocation: () => void;
+  onSearchCurrentLocation?: (origin: string) => void;
+  destinationName?: string;
   onSearchDestination: (destination: string) => void;
   onFindBestChargers: () => void;
   isLocating: boolean;
-  locationName: string;
   isLocationDenied: boolean;
 }
 
@@ -39,21 +43,33 @@ export const SmartDiscoveryHeader: React.FC<SmartDiscoveryHeaderProps> = ({
   onBatteryChange,
   estimatedRemainingKm,
   isFallbackRange,
+  currentLocationName,
   onUseCurrentLocation,
+  onSearchCurrentLocation,
+  destinationName = '',
   onSearchDestination,
   onFindBestChargers,
   isLocating,
-  locationName,
   isLocationDenied,
 }) => {
   const { activeVehicle, vehicles, setActiveVehicleId } = useEV();
   const isBike = isTwoWheeler(activeVehicle);
-  const [destinationInput, setDestinationInput] = useState<string>('');
+  const [destinationInput, setDestinationInput] = useState<string>(destinationName);
+  const [isEditingOrigin, setIsEditingOrigin] = useState<boolean>(false);
+  const [originInput, setOriginInput] = useState<string>('');
   const [isVehicleDropdownOpen, setIsVehicleDropdownOpen] = useState<boolean>(false);
 
-  const handleDestinationSubmit = (e: React.FormEvent) => {
+  useEffect(() => {
+    setDestinationInput(destinationName);
+  }, [destinationName]);
+
+  const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (destinationInput.trim()) {
+    if (isEditingOrigin && originInput.trim() && onSearchCurrentLocation) {
+      onSearchCurrentLocation(originInput.trim());
+      setIsEditingOrigin(false);
+    }
+    if (destinationInput.trim() !== destinationName) {
       onSearchDestination(destinationInput.trim());
     } else {
       onFindBestChargers();
@@ -70,7 +86,7 @@ export const SmartDiscoveryHeader: React.FC<SmartDiscoveryHeaderProps> = ({
               SMART CHARGING DISCOVERY
             </span>
             <Badge variant="neon" size="sm">
-              PHASE 6 ROUTE-AWARE
+              ROUTE-AWARE INTELLIGENCE
             </Badge>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight mt-1">
@@ -141,29 +157,71 @@ export const SmartDiscoveryHeader: React.FC<SmartDiscoveryHeaderProps> = ({
       </div>
 
       {/* 2. Three Column Smart Input Controls: Location, Destination, Battery */}
-      <form onSubmit={handleDestinationSubmit} className="grid grid-cols-1 md:grid-cols-12 gap-4">
-        {/* Current Location (4 cols) */}
+      <form onSubmit={handleFormSubmit} className="grid grid-cols-1 md:grid-cols-12 gap-4">
+        {/* Current Location (4 cols) - INDEPENDENT ORIGIN */}
         <div className="md:col-span-4 space-y-1.5">
-          <label className="block text-[11px] font-mono text-gray-400 uppercase tracking-wider">
-            Current Location
-          </label>
-          <div className="relative">
-            <div className="w-full bg-[#12121A] border border-white/15 rounded-2xl px-4 py-3 text-xs text-white flex items-center justify-between">
-              <div className="flex items-center gap-2 truncate">
-                <MapPin className="w-4 h-4 text-[#00FF66] shrink-0" />
-                <span className="truncate font-semibold">{locationName || 'Detecting Location...'}</span>
-              </div>
+          <div className="flex items-center justify-between">
+            <label className="block text-[11px] font-mono text-gray-400 uppercase tracking-wider">
+              Current Location (Origin)
+            </label>
+            {onSearchCurrentLocation && (
               <button
                 type="button"
-                onClick={onUseCurrentLocation}
-                disabled={isLocating}
-                className="p-1.5 rounded-xl bg-white/5 hover:bg-[#00FF66]/20 text-gray-300 hover:text-[#00FF66] transition-colors shrink-0"
-                title="Use my current GPS location"
+                onClick={() => {
+                  setIsEditingOrigin(!isEditingOrigin);
+                  setOriginInput('');
+                }}
+                className="text-[10px] font-mono text-[#00FF66] hover:underline flex items-center gap-1"
               >
-                <Locate className={`w-3.5 h-3.5 ${isLocating ? 'animate-spin text-[#00FF66]' : ''}`} />
+                {isEditingOrigin ? 'Cancel' : 'Change'}
               </button>
-            </div>
+            )}
           </div>
+
+          <div className="relative">
+            {isEditingOrigin ? (
+              <div className="flex items-center gap-1.5">
+                <input
+                  type="text"
+                  value={originInput}
+                  onChange={(e) => setOriginInput(e.target.value)}
+                  placeholder="Enter origin city/area..."
+                  autoFocus
+                  className="w-full bg-[#12121A] border border-[#00FF66] rounded-2xl pl-9 pr-3 py-3 text-xs text-white placeholder-gray-500 focus:outline-none"
+                />
+                <MapPin className="w-4 h-4 text-[#00FF66] absolute left-3 top-1/2 -translate-y-1/2" />
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (originInput.trim() && onSearchCurrentLocation) {
+                      onSearchCurrentLocation(originInput.trim());
+                      setIsEditingOrigin(false);
+                    }
+                  }}
+                  className="px-3 py-3 rounded-2xl bg-[#00FF66] text-[#070709] font-bold text-xs shrink-0"
+                >
+                  Set
+                </button>
+              </div>
+            ) : (
+              <div className="w-full bg-[#12121A] border border-white/15 rounded-2xl px-4 py-3 text-xs text-white flex items-center justify-between">
+                <div className="flex items-center gap-2 truncate">
+                  <MapPin className="w-4 h-4 text-[#00FF66] shrink-0" />
+                  <span className="truncate font-semibold">{currentLocationName || 'Detecting Location...'}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={onUseCurrentLocation}
+                  disabled={isLocating}
+                  className="p-1.5 rounded-xl bg-white/5 hover:bg-[#00FF66]/20 text-gray-300 hover:text-[#00FF66] transition-colors shrink-0"
+                  title="Use my current GPS location"
+                >
+                  <Locate className={`w-3.5 h-3.5 ${isLocating ? 'animate-spin text-[#00FF66]' : ''}`} />
+                </button>
+              </div>
+            )}
+          </div>
+
           {isLocationDenied && (
             <p className="text-[10px] text-amber-400 font-mono">
               Location access disabled in browser. Using manual coordinates.
@@ -171,20 +229,35 @@ export const SmartDiscoveryHeader: React.FC<SmartDiscoveryHeaderProps> = ({
           )}
         </div>
 
-        {/* Destination (4 cols) */}
+        {/* Destination (4 cols) - INDEPENDENT DESTINATION */}
         <div className="md:col-span-4 space-y-1.5">
-          <label className="block text-[11px] font-mono text-gray-400 uppercase tracking-wider">
-            Destination (Optional)
-          </label>
+          <div className="flex items-center justify-between">
+            <label className="block text-[11px] font-mono text-gray-400 uppercase tracking-wider">
+              Destination (Optional)
+            </label>
+            {destinationInput && (
+              <button
+                type="button"
+                onClick={() => {
+                  setDestinationInput('');
+                  onSearchDestination('');
+                }}
+                className="text-[10px] font-mono text-gray-400 hover:text-red-400 flex items-center gap-0.5"
+              >
+                <X className="w-2.5 h-2.5" />
+                Clear
+              </button>
+            )}
+          </div>
           <div className="relative">
             <input
               type="text"
               value={destinationInput}
               onChange={(e) => setDestinationInput(e.target.value)}
-              placeholder="Where are you going? (e.g. Margao, Panaji)"
+              placeholder="Where are you going? (e.g. Margao)"
               className="w-full bg-[#12121A] border border-white/15 focus:border-[#00FF66] rounded-2xl pl-10 pr-4 py-3 text-xs text-white placeholder-gray-500 focus:outline-none transition-colors"
             />
-            <Navigation className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Navigation className="w-4 h-4 text-cyan-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
           </div>
         </div>
 

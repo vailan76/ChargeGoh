@@ -6,35 +6,44 @@ import { EVVehicle } from '@/lib/types';
 import { checkChargerCompatibility } from '@/lib/services/compatibility-engine';
 import { Locate, Navigation, Zap, AlertTriangle, XCircle, CheckCircle2, MapPin } from 'lucide-react';
 
+export interface LocationCoordinates {
+  name: string;
+  lat: number;
+  lng: number;
+}
+
 interface ChargingMapProps {
   userLat: number;
   userLng: number;
+  userLocationName?: string;
+  destination?: LocationCoordinates | null;
   stations: NormalizedStation[];
   activeVehicle: EVVehicle | null;
   selectedStationId?: string | null;
   onSelectStation: (station: NormalizedStation) => void;
   onRecenterUser: () => void;
   isLoading?: boolean;
-  searchLocationName?: string;
   mapZoom?: number;
 }
 
 export const ChargingMap: React.FC<ChargingMapProps> = ({
   userLat,
   userLng,
+  userLocationName = 'Current Location',
+  destination = null,
   stations,
   activeVehicle,
   selectedStationId,
   onSelectStation,
   onRecenterUser,
   isLoading = false,
-  searchLocationName = '',
   mapZoom = 13,
 }) => {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<any>(null);
   const markersLayerRef = useRef<any>(null);
   const userMarkerRef = useRef<any>(null);
+  const destMarkerRef = useRef<any>(null);
   const stationMarkersMapRef = useRef<Map<string, any>>(new Map());
 
   // 1. Initialize Leaflet Map on Client
@@ -82,28 +91,18 @@ export const ChargingMap: React.FC<ChargingMapProps> = ({
     };
   }, []);
 
-  // 2. Auto-Center & Update User/Search Location Pin with Smooth flyTo
+  // 2. Render Current Location & Destination Pins + Auto-Fit Viewport
   useEffect(() => {
-    const updateUserMarker = async () => {
+    const updateLocationsAndBounds = async () => {
       if (!mapInstanceRef.current) return;
       if (isNaN(userLat) || isNaN(userLng) || (userLat === 0 && userLng === 0)) return;
 
       const L = (await import('leaflet')).default;
 
+      // Update Current Location Radar Marker
       if (userMarkerRef.current) {
         userMarkerRef.current.remove();
       }
-
-      // Smoothly fly the map viewport to the searched/current coordinates
-      mapInstanceRef.current.flyTo([userLat, userLng], mapZoom, {
-        duration: 1.1,
-        easeLinearity: 0.25,
-      });
-
-      // Distinctive pulsing location pin
-      const isSearchLoc = searchLocationName && !searchLocationName.toLowerCase().includes('gps');
-      const pinColor = isSearchLoc ? '#00FF66' : '#00FF66';
-      const labelText = isSearchLoc ? `📍 ${searchLocationName}` : '📍 You are here';
 
       const userIcon = L.divIcon({
         className: 'custom-user-marker',
@@ -122,13 +121,55 @@ export const ChargingMap: React.FC<ChargingMapProps> = ({
       userMarkerRef.current = L.marker([userLat, userLng], { icon: userIcon, zIndexOffset: 1000 })
         .addTo(mapInstanceRef.current)
         .bindPopup(
-          `<div class="p-1.5 text-xs font-bold text-gray-900">${labelText}</div>`,
+          `<div class="p-1.5 text-xs font-bold text-gray-900">📍 Origin: ${userLocationName}</div>`,
           { closeButton: false }
         );
+
+      // Update Destination Marker if specified
+      if (destMarkerRef.current) {
+        destMarkerRef.current.remove();
+        destMarkerRef.current = null;
+      }
+
+      if (destination && destination.lat && destination.lng && !isNaN(destination.lat) && !isNaN(destination.lng)) {
+        const destIcon = L.divIcon({
+          className: 'custom-dest-marker',
+          html: `
+            <div class="relative flex items-center justify-center w-9 h-9">
+              <div class="absolute w-8 h-8 rounded-full bg-cyan-400 opacity-30 animate-pulse"></div>
+              <div class="w-6 h-6 rounded-xl bg-cyan-500 text-black border-2 border-white shadow-[0_0_15px_#06b6d4] flex items-center justify-center font-bold text-xs">
+                🏁
+              </div>
+            </div>
+          `,
+          iconSize: [36, 36],
+          iconAnchor: [18, 18],
+        });
+
+        destMarkerRef.current = L.marker([destination.lat, destination.lng], { icon: destIcon, zIndexOffset: 950 })
+          .addTo(mapInstanceRef.current)
+          .bindPopup(
+            `<div class="p-1.5 text-xs font-bold text-gray-900">🏁 Destination: ${destination.name}</div>`,
+            { closeButton: false }
+          );
+
+        // Fit map bounds to show BOTH Origin and Destination simultaneously
+        const bounds = L.latLngBounds([
+          [userLat, userLng],
+          [destination.lat, destination.lng],
+        ]);
+        mapInstanceRef.current.fitBounds(bounds, { padding: [60, 60], maxZoom: 14 });
+      } else {
+        // Center smoothly around Current Location
+        mapInstanceRef.current.flyTo([userLat, userLng], mapZoom, {
+          duration: 1.0,
+          easeLinearity: 0.25,
+        });
+      }
     };
 
-    updateUserMarker();
-  }, [userLat, userLng, mapZoom, searchLocationName]);
+    updateLocationsAndBounds();
+  }, [userLat, userLng, userLocationName, destination, mapZoom]);
 
   // 3. Render Station Markers with Dynamic Compatibility Styling
   useEffect(() => {
@@ -208,7 +249,7 @@ export const ChargingMap: React.FC<ChargingMapProps> = ({
               ${station.name}
             </div>
             <div style="font-size: 11px; color: #555; margin-bottom: 6px;">
-              ⚡ ${station.operator} • <strong>${station.distanceKm} km away</strong>
+              ⚡ ${station.operator} • <strong>${station.distanceKm} km from origin</strong>
             </div>
             <div style="font-size: 11px; font-weight: 700; ${statusBadgeColor} margin-bottom: 6px;">
               ${
@@ -250,7 +291,7 @@ export const ChargingMap: React.FC<ChargingMapProps> = ({
     updateMarkers();
   }, [stations, activeVehicle, selectedStationId]);
 
-  // 4. Charger Card / Search Selection -> Auto-Center Map & Open Marker Popup
+  // 4. Charger Card Selection -> Smooth Close-Up Focus
   useEffect(() => {
     if (!selectedStationId || !mapInstanceRef.current) return;
 
@@ -262,7 +303,6 @@ export const ChargingMap: React.FC<ChargingMapProps> = ({
       !isNaN(targetStation.latitude) &&
       !isNaN(targetStation.longitude)
     ) {
-      // Smooth close-up focus on selected charger (zoom 15)
       mapInstanceRef.current.flyTo([targetStation.latitude, targetStation.longitude], 15, {
         duration: 0.9,
         easeLinearity: 0.25,
