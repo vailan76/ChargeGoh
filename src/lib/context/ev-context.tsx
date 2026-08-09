@@ -27,6 +27,7 @@ interface EVContextType {
   updateProfile: (name: string, email?: string) => Promise<{ success: boolean; error?: string }>;
   logout: () => Promise<void>;
   resetPassword: (email: string) => Promise<{ error?: string }>;
+  updatePassword: (newPassword: string) => Promise<{ error?: string }>;
   addVehicle: (vehicle: Omit<EVVehicle, 'id' | 'createdAt'>) => Promise<EVVehicle | null>;
   updateVehicle: (id: string, updated: Partial<EVVehicle>) => Promise<boolean>;
   setActiveVehicleId: (id: string) => void;
@@ -476,11 +477,31 @@ export const EVProvider: React.FC<{ children: React.ReactNode }> = ({ children }
   };
 
   const resetPassword = async (email: string): Promise<{ error?: string }> => {
-    if (isSupabaseConnected) {
-      const { error } = await supabase.auth.resetPasswordForEmail(email);
-      if (error) return { error: error.message };
+    try {
+      if (isSupabaseConnected) {
+        const cleanEmail = email.trim().toLowerCase();
+        const origin = typeof window !== 'undefined' ? window.location.origin : 'https://chargegoh.netlify.app';
+        const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
+          redirectTo: `${origin}/reset-password`,
+        });
+        if (error) return { error: error.message };
+      }
+      return {};
+    } catch (err: any) {
+      return { error: err.message || 'Failed to send reset link' };
     }
-    return {};
+  };
+
+  const updatePassword = async (newPassword: string): Promise<{ error?: string }> => {
+    try {
+      if (isSupabaseConnected) {
+        const { error } = await supabase.auth.updateUser({ password: newPassword });
+        if (error) return { error: error.message };
+      }
+      return {};
+    } catch (err: any) {
+      return { error: err.message || 'Failed to update password' };
+    }
   };
 
   const addVehicle = async (vehicleData: Omit<EVVehicle, 'id' | 'createdAt'>): Promise<EVVehicle | null> => {
@@ -1036,6 +1057,7 @@ export const EVProvider: React.FC<{ children: React.ReactNode }> = ({ children }
         updateProfile,
         logout,
         resetPassword,
+        updatePassword,
         addVehicle,
         updateVehicle,
         setActiveVehicleId,
