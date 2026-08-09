@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 
+export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
+
 /**
  * ChargeGoh Server-Side Charging Stations Proxy API
  * Proxies requests to Open Charge Map API to protect API credentials and handle CORS

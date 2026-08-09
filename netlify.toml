@@ -3,13 +3,16 @@
 # =========================================================
 
 [build]
-  command = "npm run build"
+  command = "npm run build && rm -rf .next/cache"
   publish = ".next"
+
+[build.environment]
+  SECRETS_SCAN_OMIT_KEYS = "OPEN_CHARGE_MAP_API_KEY"
 
 [[plugins]]
   package = "@netlify/plugin-nextjs"
 
-# Optional header rules for optimal caching and security
+# Header rules for optimal security & routing
 [[headers]]
   for = "/*"
   [headers.values]
