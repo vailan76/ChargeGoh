@@ -365,8 +365,7 @@ export const EVProvider: React.FC<{ children: React.ReactNode }> = ({ children }
         if (error) {
           if (error.message.toLowerCase().includes('invalid login credentials')) {
             return {
-              error:
-                'Invalid login credentials. If you just signed up, please check your inbox to confirm your email, or disable "Confirm email" in your Supabase Auth settings.',
+              error: 'Invalid email or password. Please try again.',
             };
           }
           return { error: error.message };
@@ -422,12 +421,6 @@ export const EVProvider: React.FC<{ children: React.ReactNode }> = ({ children }
         });
 
         if (error) {
-          if (error.message.toLowerCase().includes('invalid path')) {
-            return {
-              error:
-                'Supabase configuration error: Please check your Supabase Project URL in Netlify and ensure it has no trailing slash (e.g. https://yfbpyxasvzybrhlsopth.supabase.co).',
-            };
-          }
           return { error: error.message };
         }
 
