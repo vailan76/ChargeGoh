@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { EVVehicle, UserProfile, getUserDisplayName } from '@/lib/types';
 import { isTwoWheeler } from '@/lib/services/compatibility-engine';
@@ -39,6 +39,30 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({
   isEmpiricalRange,
 }) => {
   const [switcherOpen, setSwitcherOpen] = useState(false);
+  const switcherRef = useRef<HTMLDivElement>(null);
+
+  // Close dropdown when clicking outside or pressing Escape
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (switcherRef.current && !switcherRef.current.contains(event.target as Node)) {
+        setSwitcherOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setSwitcherOpen(false);
+      }
+    };
+
+    if (switcherOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+      document.addEventListener('keydown', handleKeyDown);
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [switcherOpen]);
 
   const getTimeOfDayGreeting = () => {
     const hour = new Date().getHours();
@@ -86,12 +110,12 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({
   const isBike = isTwoWheeler(activeVehicle);
 
   return (
-    <div className="p-6 sm:p-8 rounded-3xl bg-[#0D0D14] border border-white/15 relative overflow-hidden shadow-2xl space-y-6">
+    <div className="p-5 sm:p-8 rounded-3xl bg-[#0D0D14] border border-white/15 relative shadow-2xl space-y-6">
       {/* Background ambient lighting */}
       <div className="absolute -top-24 -right-24 w-96 h-96 bg-[#00FF66]/10 rounded-full blur-3xl pointer-events-none" />
 
       {/* Top Bar: Greeting & Garage Switcher */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/10 pb-6 relative z-10">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-5 relative z-20">
         <div>
           <div className="flex items-center gap-2 mb-1">
             <span className="text-[10px] font-mono text-[#00FF66] uppercase tracking-widest font-bold">
@@ -111,47 +135,49 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({
         </div>
 
         {/* Multi-Vehicle Garage Switcher */}
-        <div className="relative">
+        <div className="relative" ref={switcherRef}>
           <button
             type="button"
             onClick={() => setSwitcherOpen(!switcherOpen)}
-            className="flex items-center gap-3 px-4 py-2 rounded-2xl bg-white/5 border border-white/15 hover:border-[#00FF66]/40 hover:bg-white/10 transition-all text-xs group"
+            className="w-full sm:w-auto flex items-center justify-between sm:justify-start gap-3 px-4 py-2.5 rounded-2xl bg-white/5 border border-white/15 hover:border-[#00FF66]/40 hover:bg-white/10 transition-all text-xs group"
           >
-            <div className="w-8 h-8 rounded-xl bg-[#00FF66]/10 text-[#00FF66] flex items-center justify-center font-bold">
-              {isBike ? <Bike className="w-4 h-4" /> : <Car className="w-4 h-4" />}
-            </div>
-            <div className="flex flex-col text-left">
-              <span className="text-white font-bold max-w-[160px] truncate group-hover:text-[#00FF66] transition-colors">
-                {activeVehicle.brand} {activeVehicle.model}
-              </span>
-              <span className="text-[10px] text-gray-400 font-mono">
-                {activeVehicle.batteryCapacityKwh} kWh • {activeVehicle.connectorType}
-              </span>
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 rounded-xl bg-[#00FF66]/10 text-[#00FF66] flex items-center justify-center font-bold shrink-0">
+                {isBike ? <Bike className="w-4 h-4" /> : <Car className="w-4 h-4" />}
+              </div>
+              <div className="flex flex-col text-left">
+                <span className="text-white font-bold max-w-[180px] sm:max-w-[160px] truncate group-hover:text-[#00FF66] transition-colors">
+                  {activeVehicle.brand} {activeVehicle.model}
+                </span>
+                <span className="text-[10px] text-gray-400 font-mono">
+                  {activeVehicle.batteryCapacityKwh} kWh • {activeVehicle.connectorType}
+                </span>
+              </div>
             </div>
             <ChevronDown
-              className={`w-4 h-4 text-gray-400 transition-transform duration-200 ml-1 ${
+              className={`w-4 h-4 text-gray-400 transition-transform duration-200 ml-1 shrink-0 ${
                 switcherOpen ? 'rotate-180 text-[#00FF66]' : ''
               }`}
             />
           </button>
 
-          {/* Switcher Dropdown */}
+          {/* Switcher Dropdown (Properly positioned & completely opaque) */}
           {switcherOpen && (
-            <div className="absolute right-0 mt-2 w-72 rounded-2xl bg-[#0F0F16] border border-white/20 shadow-2xl p-2 z-50 animate-in fade-in zoom-in-95 duration-150">
+            <div className="absolute left-0 sm:left-auto sm:right-0 mt-2 w-full sm:w-80 min-w-[280px] max-w-[calc(100vw-2.5rem)] rounded-2xl bg-[#0D0D14] border border-white/20 shadow-[0_20px_50px_rgba(0,0,0,0.9)] p-2 z-50 animate-in fade-in zoom-in-95 duration-150">
               <div className="px-3 py-2 border-b border-white/10 flex items-center justify-between">
                 <span className="text-[10px] font-mono text-gray-400 uppercase tracking-wider font-bold">
                   My EV Garage ({vehicles.length})
                 </span>
                 <Link
                   href="/dashboard/my-ev"
-                  className="text-[10px] text-[#00FF66] hover:underline font-mono"
+                  className="text-[10px] text-[#00FF66] hover:underline font-mono font-semibold"
                   onClick={() => setSwitcherOpen(false)}
                 >
-                  Manage
+                  Manage Garage →
                 </Link>
               </div>
 
-              <div className="space-y-1 my-1 max-h-56 overflow-y-auto">
+              <div className="space-y-1 my-1.5 max-h-60 overflow-y-auto pr-0.5">
                 {vehicles.map((v) => {
                   const isSelected = v.id === activeVehicle.id;
                   const vIsBike = isTwoWheeler(v);
@@ -165,26 +191,32 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({
                       }}
                       className={`w-full p-2.5 rounded-xl text-left flex items-center justify-between text-xs transition-all ${
                         isSelected
-                          ? 'bg-[#00FF66]/15 text-[#00FF66] font-bold border border-[#00FF66]/30'
+                          ? 'bg-[#00FF66]/15 text-white font-bold border border-[#00FF66]/40'
                           : 'text-gray-300 hover:bg-white/5 hover:text-white'
                       }`}
                     >
-                      <div className="flex items-center gap-2.5">
+                      <div className="flex items-center gap-2.5 truncate">
                         <div
-                          className={`w-6 h-6 rounded-lg flex items-center justify-center ${
+                          className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
                             isSelected ? 'bg-[#00FF66] text-[#070709]' : 'bg-white/10 text-gray-400'
                           }`}
                         >
-                          {vIsBike ? <Bike className="w-3.5 h-3.5" /> : <Car className="w-3.5 h-3.5" />}
+                          {vIsBike ? <Bike className="w-4 h-4" /> : <Car className="w-4 h-4" />}
                         </div>
-                        <div>
-                          <div className="font-semibold">{v.brand} {v.model}</div>
-                          <div className="text-[10px] opacity-75 font-mono">
+                        <div className="truncate">
+                          <div className={`truncate ${isSelected ? 'text-[#00FF66]' : 'text-white'}`}>
+                            {v.brand} {v.model}
+                          </div>
+                          <div className="text-[10px] text-gray-400 font-mono">
                             {v.batteryCapacityKwh} kWh • {v.connectorType}
                           </div>
                         </div>
                       </div>
-                      {isSelected && <Check className="w-4 h-4 text-[#00FF66]" />}
+                      {isSelected && (
+                        <div className="w-5 h-5 rounded-full bg-[#00FF66]/20 border border-[#00FF66] flex items-center justify-center shrink-0 ml-2">
+                          <Check className="w-3 h-3 text-[#00FF66] stroke-[3]" />
+                        </div>
+                      )}
                     </button>
                   );
                 })}
@@ -194,7 +226,7 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({
                 <Link
                   href="/dashboard/my-ev"
                   onClick={() => setSwitcherOpen(false)}
-                  className="w-full py-2 px-3 rounded-xl bg-white/5 hover:bg-white/10 text-gray-300 hover:text-white text-xs flex items-center justify-center gap-2 font-medium transition-colors"
+                  className="w-full py-2 px-3 rounded-xl bg-white/5 hover:bg-[#00FF66]/10 text-gray-300 hover:text-[#00FF66] text-xs flex items-center justify-center gap-2 font-medium transition-colors"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Add Another EV</span>
@@ -258,10 +290,10 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({
 
         {/* Right Column: Hero Range & Battery Spotlight */}
         <div className="md:col-span-5 p-5 rounded-2xl bg-[#12121B] border border-white/15 space-y-4">
-          <div className="flex items-center justify-between border-b border-white/10 pb-3">
+          <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Battery className="w-4 h-4 text-[#00FF66]" />
-              <span className="text-xs font-bold text-white uppercase tracking-wider font-mono">
+              <span className="text-xs font-mono font-bold text-gray-300 uppercase tracking-wider">
                 State of Charge
               </span>
             </div>
@@ -270,31 +302,32 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({
             </span>
           </div>
 
-          <div className="space-y-2">
-            <div className="flex items-baseline justify-between">
-              <span className="text-xs text-gray-400">Estimated Range:</span>
-              <span className="text-3xl font-extrabold text-white font-mono tracking-tight">
-                ~{estimatedRangeKm ?? activeVehicle.claimedRangeKm}{' '}
-                <span className="text-sm font-semibold text-[#00FF66]">km</span>
+          {/* Quick Progress Bar */}
+          <div className="w-full h-3 rounded-full bg-white/10 overflow-hidden p-0.5">
+            <div
+              className={`h-full rounded-full transition-all duration-500 ${
+                currentBattery <= 20
+                  ? 'bg-red-500 shadow-[0_0_10px_#EF4444]'
+                  : currentBattery <= 40
+                  ? 'bg-amber-400 shadow-[0_0_10px_#F59E0B]'
+                  : 'bg-gradient-to-r from-[#00FF66] to-cyan-400 shadow-[0_0_12px_rgba(0,255,102,0.4)]'
+              }`}
+              style={{ width: `${currentBattery}%` }}
+            />
+          </div>
+
+          <div className="flex items-baseline justify-between pt-2 border-t border-white/10">
+            <div>
+              <span className="text-[10px] text-gray-400 block font-mono">Estimated Range:</span>
+              <span className="text-2xl font-black text-white tracking-tight">
+                ~{estimatedRangeKm !== null ? estimatedRangeKm : activeVehicle.claimedRangeKm}{' '}
+                <span className="text-xs font-normal text-gray-400">km</span>
               </span>
             </div>
 
-            {/* Range Progress Bar */}
-            <div className="w-full bg-white/10 h-2.5 rounded-full overflow-hidden p-0.5">
-              <div
-                className="bg-gradient-to-r from-emerald-500 via-[#00FF66] to-cyan-400 h-full rounded-full transition-all duration-500 shadow-[0_0_10px_rgba(0,255,102,0.5)]"
-                style={{ width: `${Math.min(100, Math.max(5, currentBattery))}%` }}
-              />
-            </div>
-          </div>
-
-          <div className="p-2.5 rounded-xl bg-white/5 text-[11px] text-gray-400 flex items-center gap-2">
-            <Sparkles className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
-            <span className="truncate">
-              {isEmpiricalRange
-                ? 'Based on your recent driving history'
-                : 'Based on vehicle specifications'}
-            </span>
+            <Badge variant={isEmpiricalRange ? 'neon' : 'neutral'} size="sm">
+              {isEmpiricalRange ? '✓ Empirical Calibrated' : 'Factory WLTP'}
+            </Badge>
           </div>
         </div>
       </div>
