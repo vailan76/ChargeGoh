@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import { cleanSupabaseUrl, cleanSupabaseKey } from './client';
 
 function isValidUrl(urlString: string) {
   try {
@@ -15,8 +16,8 @@ export async function updateSession(request: NextRequest) {
     request,
   });
 
-  const rawUrl = (process.env.NEXT_PUBLIC_SUPABASE_URL || '').trim();
-  const rawKey = (process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '').trim();
+  const rawUrl = cleanSupabaseUrl(process.env.NEXT_PUBLIC_SUPABASE_URL);
+  const rawKey = cleanSupabaseKey(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
 
   // If Supabase keys are not set or are placeholder, pass through
   if (!rawUrl || !rawKey || !isValidUrl(rawUrl) || rawUrl.includes('demo-project')) {
@@ -59,14 +60,20 @@ export async function updateSession(request: NextRequest) {
       return NextResponse.redirect(url);
     }
 
-    // Redirect logged-in users away from auth pages
-    if (user && (pathname === '/login' || pathname === '/signup')) {
+    // Redirect authenticated users away from auth pages
+    const isAuthRoute =
+      pathname === '/login' ||
+      pathname === '/signup' ||
+      pathname === '/forgot-password';
+
+    if (user && isAuthRoute) {
       const url = request.nextUrl.clone();
       url.pathname = '/dashboard';
       return NextResponse.redirect(url);
     }
-  } catch (err) {
-    console.error('Middleware auth check error:', err);
+  } catch (error) {
+    // If Supabase connection fails, allow request to proceed
+    console.warn('Supabase middleware auth check failed, proceeding in offline mode:', error);
   }
 
   return supabaseResponse;

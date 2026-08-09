@@ -8,7 +8,7 @@ import {
   EVPerformanceRecord,
   FavoriteCharger,
 } from '../types';
-import { createClient } from '../supabase/client';
+import { createClient, cleanSupabaseUrl, cleanSupabaseKey } from '../supabase/client';
 import { calculatePerformance } from '../services/performance-engine';
 
 interface EVContextType {
@@ -264,8 +264,8 @@ export const EVProvider: React.FC<{ children: React.ReactNode }> = ({ children }
 
     const initAuth = async () => {
       setIsLoading(true);
-      const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-      const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+      const url = cleanSupabaseUrl(process.env.NEXT_PUBLIC_SUPABASE_URL);
+      const key = cleanSupabaseKey(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
 
       // Load local settings
       const localInsights = localStorage.getItem('chargegoh_personalized_insights');
@@ -278,7 +278,7 @@ export const EVProvider: React.FC<{ children: React.ReactNode }> = ({ children }
         setRecentlyUsedStationIds(JSON.parse(localRecent));
       }
 
-      if (url && key && !url.includes('your-supabase-project')) {
+      if (url && key && !url.includes('your-supabase-project') && !url.includes('demo-project')) {
         setIsSupabaseConnected(true);
         try {
           const { data: { session } } = await supabase.auth.getSession();
@@ -401,16 +401,25 @@ export const EVProvider: React.FC<{ children: React.ReactNode }> = ({ children }
     password?: string
   ): Promise<{ error?: string; requiresEmailConfirmation?: boolean }> => {
     try {
+      const cleanEmail = email.trim().toLowerCase();
+      const cleanName = name.trim();
+
       if (isSupabaseConnected && password) {
         const { data, error } = await supabase.auth.signUp({
-          email,
+          email: cleanEmail,
           password,
           options: {
-            data: { full_name: name, name: name },
+            data: { full_name: cleanName, name: cleanName },
           },
         });
 
         if (error) {
+          if (error.message.toLowerCase().includes('invalid path')) {
+            return {
+              error:
+                'Supabase configuration error: Please check your Supabase Project URL in Netlify and ensure it has no trailing slash (e.g. https://yfbpyxasvzybrhlsopth.supabase.co).',
+            };
+          }
           return { error: error.message };
         }
 
@@ -418,9 +427,9 @@ export const EVProvider: React.FC<{ children: React.ReactNode }> = ({ children }
           try {
             await supabase.from('profiles').upsert({
               id: data.user.id,
-              full_name: name,
-              name: name,
-              email: email,
+              full_name: cleanName,
+              name: cleanName,
+              email: cleanEmail,
               has_completed_onboarding: false,
             });
           } catch (e) {

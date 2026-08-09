@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
+import { cleanSupabaseUrl, cleanSupabaseKey } from './client';
 
 function isValidUrl(urlString: string) {
   try {
@@ -13,8 +14,8 @@ function isValidUrl(urlString: string) {
 export async function createClient() {
   const cookieStore = await cookies();
 
-  const rawUrl = (process.env.NEXT_PUBLIC_SUPABASE_URL || '').trim();
-  const rawKey = (process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '').trim();
+  const rawUrl = cleanSupabaseUrl(process.env.NEXT_PUBLIC_SUPABASE_URL);
+  const rawKey = cleanSupabaseKey(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
 
   const supabaseUrl = isValidUrl(rawUrl) ? rawUrl : 'https://demo-project.supabase.co';
   const supabaseAnonKey = rawKey || 'demo-anon-key-placeholder';

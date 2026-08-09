@@ -1,5 +1,18 @@
 import { createBrowserClient } from '@supabase/ssr';
 
+export function cleanSupabaseUrl(url: string | undefined): string {
+  if (!url) return '';
+  let cleaned = url.trim().replace(/^["']|["']$/g, '');
+  cleaned = cleaned.replace(/\/+$/, '');
+  cleaned = cleaned.replace(/\/(auth|rest)\/v\d+.*$/i, '');
+  return cleaned;
+}
+
+export function cleanSupabaseKey(key: string | undefined): string {
+  if (!key) return '';
+  return key.trim().replace(/^["']|["']$/g, '');
+}
+
 function isValidUrl(urlString: string) {
   try {
     const url = new URL(urlString);
@@ -10,8 +23,8 @@ function isValidUrl(urlString: string) {
 }
 
 export function createClient() {
-  const rawUrl = (process.env.NEXT_PUBLIC_SUPABASE_URL || '').trim();
-  const rawKey = (process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '').trim();
+  const rawUrl = cleanSupabaseUrl(process.env.NEXT_PUBLIC_SUPABASE_URL);
+  const rawKey = cleanSupabaseKey(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
 
   const supabaseUrl = isValidUrl(rawUrl) ? rawUrl : 'https://demo-project.supabase.co';
   const supabaseAnonKey = rawKey || 'demo-anon-key-placeholder';
