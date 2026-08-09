@@ -355,18 +355,25 @@ export const EVProvider: React.FC<{ children: React.ReactNode }> = ({ children }
 
   const login = async (email: string, password?: string): Promise<{ error?: string }> => {
     try {
+      const cleanEmail = email.trim().toLowerCase();
       if (isSupabaseConnected && password) {
         const { data, error } = await supabase.auth.signInWithPassword({
-          email,
+          email: cleanEmail,
           password,
         });
 
         if (error) {
+          if (error.message.toLowerCase().includes('invalid login credentials')) {
+            return {
+              error:
+                'Invalid login credentials. If you just signed up, please check your inbox to confirm your email, or disable "Confirm email" in your Supabase Auth settings.',
+            };
+          }
           return { error: error.message };
         }
 
         if (data.user) {
-          await loadSupabaseUserData(data.user.id, data.user.email || email);
+          await loadSupabaseUserData(data.user.id, data.user.email || cleanEmail);
         }
         return {};
       } else {
