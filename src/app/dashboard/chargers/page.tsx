@@ -50,6 +50,7 @@ export default function FindChargersPage() {
   const [userLat, setUserLat] = useState<number>(DEFAULT_COORDS.lat);
   const [userLng, setUserLng] = useState<number>(DEFAULT_COORDS.lng);
   const [locationName, setLocationName] = useState<string>('Panaji, Goa');
+  const [mapZoom, setMapZoom] = useState<number>(13);
   const [isLocationDenied, setIsLocationDenied] = useState<boolean>(false);
   const [isLocating, setIsLocating] = useState<boolean>(false);
 
@@ -104,13 +105,16 @@ export default function FindChargersPage() {
           const lng = pos.coords.longitude;
           setUserLat(lat);
           setUserLng(lng);
-          setLocationName(`GPS Location (${lat.toFixed(3)}, ${lng.toFixed(3)})`);
+          setMapZoom(14);
+          setLocationName(`My Location (${lat.toFixed(3)}, ${lng.toFixed(3)})`);
+          setSelectedStation(null);
           loadStations(lat, lng, 25);
         },
         (err) => {
           setIsLocating(false);
           setIsLocationDenied(true);
           setLocationName('Panaji, Goa (Default)');
+          setMapZoom(13);
           loadStations(DEFAULT_COORDS.lat, DEFAULT_COORDS.lng, 25);
         },
         { timeout: 8000 }
@@ -124,17 +128,34 @@ export default function FindChargersPage() {
     requestLocation();
   }, [requestLocation]);
 
-  // Destination Search Handler
+  // Destination Search Handler with Smart Auto-Centering
   const handleSearchDestination = async (dest: string) => {
+    const trimmed = dest.trim();
+    if (!trimmed) return;
+
+    // Check if user is searching for a charger by name in loaded stations
+    const matchedStation = stations.find((s) =>
+      s.name.toLowerCase().includes(trimmed.toLowerCase()) ||
+      s.operator.toLowerCase().includes(trimmed.toLowerCase())
+    );
+
+    if (matchedStation && matchedStation.latitude && matchedStation.longitude) {
+      setSelectedStation(matchedStation);
+      return;
+    }
+
     setIsLoadingStations(true);
-    const geo = await searchLocationGeocoding(dest);
+    setErrorMsg('');
+    const geo = await searchLocationGeocoding(trimmed);
     if (geo) {
       setUserLat(geo.lat);
       setUserLng(geo.lng);
+      setMapZoom(geo.zoom || 13);
       setLocationName(geo.displayName.split(',')[0]);
+      setSelectedStation(null);
       await loadStations(geo.lat, geo.lng, 25);
     } else {
-      setErrorMsg(`Could not resolve location for "${dest}". Please try a nearby city.`);
+      setErrorMsg(`No location found for "${trimmed}". Try searching for a nearby city or area (e.g. Panaji, Margao, Bengaluru).`);
       setIsLoadingStations(false);
     }
   };
@@ -242,6 +263,8 @@ export default function FindChargersPage() {
           <ChargingMap
             userLat={userLat}
             userLng={userLng}
+            mapZoom={mapZoom}
+            searchLocationName={locationName}
             stations={stations}
             activeVehicle={activeVehicle}
             selectedStationId={selectedStation?.id}
@@ -301,21 +324,25 @@ export default function FindChargersPage() {
         </div>
       </div>
 
-      {/* Station Details Modal */}
-      <ChargingStationDetailsModal
-        station={selectedStation}
-        activeVehicle={activeVehicle}
-        isOpen={isDetailsModalOpen}
-        onClose={() => setIsDetailsModalOpen(false)}
-      />
+      {/* 5. Station Details & Direct Routing Modal */}
+      {selectedStation && isDetailsModalOpen && (
+        <ChargingStationDetailsModal
+          station={selectedStation}
+          activeVehicle={activeVehicle}
+          isOpen={isDetailsModalOpen}
+          onClose={() => setIsDetailsModalOpen(false)}
+        />
+      )}
 
-      {/* "Use This Charger" Planning Panel */}
-      <UseThisChargerModal
-        rankedStation={useChargerData}
-        activeVehicle={activeVehicle}
-        isOpen={!!useChargerData}
-        onClose={() => setUseChargerData(null)}
-      />
+      {/* 6. Smart Charging Planner Quick Sheet */}
+      {useChargerData && (
+        <UseThisChargerModal
+          rankedStation={useChargerData}
+          activeVehicle={activeVehicle}
+          isOpen={Boolean(useChargerData)}
+          onClose={() => setUseChargerData(null)}
+        />
+      )}
     </div>
   );
 }

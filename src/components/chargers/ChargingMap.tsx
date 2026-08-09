@@ -4,7 +4,7 @@ import React, { useEffect, useRef } from 'react';
 import { NormalizedStation, CompatibilityResult } from '@/lib/types/charging';
 import { EVVehicle } from '@/lib/types';
 import { checkChargerCompatibility } from '@/lib/services/compatibility-engine';
-import { Locate, Navigation, Zap, AlertTriangle, XCircle, CheckCircle2 } from 'lucide-react';
+import { Locate, Navigation, Zap, AlertTriangle, XCircle, CheckCircle2, MapPin } from 'lucide-react';
 
 interface ChargingMapProps {
   userLat: number;
@@ -15,6 +15,8 @@ interface ChargingMapProps {
   onSelectStation: (station: NormalizedStation) => void;
   onRecenterUser: () => void;
   isLoading?: boolean;
+  searchLocationName?: string;
+  mapZoom?: number;
 }
 
 export const ChargingMap: React.FC<ChargingMapProps> = ({
@@ -26,13 +28,16 @@ export const ChargingMap: React.FC<ChargingMapProps> = ({
   onSelectStation,
   onRecenterUser,
   isLoading = false,
+  searchLocationName = '',
+  mapZoom = 13,
 }) => {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<any>(null);
   const markersLayerRef = useRef<any>(null);
   const userMarkerRef = useRef<any>(null);
+  const stationMarkersMapRef = useRef<Map<string, any>>(new Map());
 
-  // Initialize Leaflet Map on Client
+  // 1. Initialize Leaflet Map on Client
   useEffect(() => {
     let isMounted = true;
 
@@ -47,7 +52,7 @@ export const ChargingMap: React.FC<ChargingMapProps> = ({
       if (!mapInstanceRef.current && mapContainerRef.current) {
         const map = L.map(mapContainerRef.current, {
           center: [userLat, userLng],
-          zoom: 13,
+          zoom: mapZoom,
           zoomControl: false,
           attributionControl: false,
         });
@@ -77,49 +82,68 @@ export const ChargingMap: React.FC<ChargingMapProps> = ({
     };
   }, []);
 
-  // Update User Location Marker & View
+  // 2. Auto-Center & Update User/Search Location Pin with Smooth flyTo
   useEffect(() => {
     const updateUserMarker = async () => {
       if (!mapInstanceRef.current) return;
+      if (isNaN(userLat) || isNaN(userLng) || (userLat === 0 && userLng === 0)) return;
+
       const L = (await import('leaflet')).default;
 
       if (userMarkerRef.current) {
         userMarkerRef.current.remove();
       }
 
-      // Pulsing user location radar icon
+      // Smoothly fly the map viewport to the searched/current coordinates
+      mapInstanceRef.current.flyTo([userLat, userLng], mapZoom, {
+        duration: 1.1,
+        easeLinearity: 0.25,
+      });
+
+      // Distinctive pulsing location pin
+      const isSearchLoc = searchLocationName && !searchLocationName.toLowerCase().includes('gps');
+      const pinColor = isSearchLoc ? '#00FF66' : '#00FF66';
+      const labelText = isSearchLoc ? `📍 ${searchLocationName}` : '📍 You are here';
+
       const userIcon = L.divIcon({
         className: 'custom-user-marker',
         html: `
-          <div class="relative flex items-center justify-center w-8 h-8">
-            <div class="absolute w-8 h-8 rounded-full bg-[#00FF66] opacity-30 animate-ping"></div>
-            <div class="w-4 h-4 rounded-full bg-[#00FF66] border-2 border-white shadow-[0_0_12px_#00FF66]"></div>
+          <div class="relative flex items-center justify-center w-9 h-9">
+            <div class="absolute w-9 h-9 rounded-full bg-[#00FF66] opacity-35 animate-ping"></div>
+            <div class="w-5 h-5 rounded-full bg-[#070709] border-2 border-[#00FF66] shadow-[0_0_15px_#00FF66] flex items-center justify-center">
+              <div class="w-2 h-2 rounded-full bg-[#00FF66]"></div>
+            </div>
           </div>
         `,
-        iconSize: [32, 32],
-        iconAnchor: [16, 16],
+        iconSize: [36, 36],
+        iconAnchor: [18, 18],
       });
 
-      userMarkerRef.current = L.marker([userLat, userLng], { icon: userIcon })
+      userMarkerRef.current = L.marker([userLat, userLng], { icon: userIcon, zIndexOffset: 1000 })
         .addTo(mapInstanceRef.current)
         .bindPopup(
-          `<div class="p-1 text-xs font-bold text-gray-900">📍 You are here</div>`,
+          `<div class="p-1.5 text-xs font-bold text-gray-900">${labelText}</div>`,
           { closeButton: false }
         );
     };
 
     updateUserMarker();
-  }, [userLat, userLng]);
+  }, [userLat, userLng, mapZoom, searchLocationName]);
 
-  // Update Station Markers & Popups with Compatibility Colors
+  // 3. Render Station Markers with Dynamic Compatibility Styling
   useEffect(() => {
     const updateMarkers = async () => {
       if (!mapInstanceRef.current || !markersLayerRef.current) return;
       const L = (await import('leaflet')).default;
 
       markersLayerRef.current.clearLayers();
+      stationMarkersMapRef.current.clear();
 
       stations.forEach((station) => {
+        if (!station.latitude || !station.longitude || isNaN(station.latitude) || isNaN(station.longitude)) {
+          return;
+        }
+
         const compatibility = checkChargerCompatibility(activeVehicle, station);
         const isSelected = selectedStationId === station.id;
 
@@ -138,17 +162,17 @@ export const ChargingMap: React.FC<ChargingMapProps> = ({
           glowShadow = '0 0 10px rgba(245, 158, 11, 0.4)';
         }
 
-        const size = isSelected ? 38 : 30;
+        const size = isSelected ? 42 : 32;
         const iconHtml = `
-          <div class="relative flex items-center justify-center transition-transform ${isSelected ? 'scale-125 z-50' : 'hover:scale-110'}" style="width: ${size}px; height: ${size}px;">
-            <div class="w-full h-full rounded-2xl flex items-center justify-center border-2 shadow-2xl" style="background-color: #0D0D14; border-color: ${strokeHex}; box-shadow: ${glowShadow};">
+          <div class="relative flex items-center justify-center transition-all duration-300 ${isSelected ? 'scale-125 z-50 animate-bounce' : 'hover:scale-115'}" style="width: ${size}px; height: ${size}px;">
+            <div class="w-full h-full rounded-2xl flex items-center justify-center border-2 shadow-2xl transition-all" style="background-color: #0D0D14; border-color: ${strokeHex}; box-shadow: ${glowShadow};">
               <svg width="${size * 0.5}" height="${size * 0.5}" viewBox="0 0 24 24" fill="${bgHex}" stroke="${bgHex}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
               </svg>
             </div>
             ${
               compatibility.status === 'compatible'
-                ? `<div class="absolute -top-1 -right-1 w-3 h-3 bg-[#00FF66] rounded-full border border-black flex items-center justify-center text-[7px] font-extrabold text-black">✓</div>`
+                ? `<div class="absolute -top-1 -right-1 w-3.5 h-3.5 bg-[#00FF66] rounded-full border border-black flex items-center justify-center text-[7px] font-black text-black shadow-sm">✓</div>`
                 : ''
             }
           </div>
@@ -164,7 +188,10 @@ export const ChargingMap: React.FC<ChargingMapProps> = ({
 
         const marker = L.marker([station.latitude, station.longitude], {
           icon: customMarkerIcon,
+          zIndexOffset: isSelected ? 500 : 10,
         }).addTo(markersLayerRef.current);
+
+        stationMarkersMapRef.current.set(station.id, marker);
 
         // Interactive Popup Snippet
         const primaryConn = station.connectors[0];
@@ -176,7 +203,7 @@ export const ChargingMap: React.FC<ChargingMapProps> = ({
             : 'color: #EF4444;';
 
         const popupContent = `
-          <div style="font-family: sans-serif; padding: 4px; min-width: 190px;">
+          <div style="font-family: sans-serif; padding: 4px; min-width: 200px;">
             <div style="font-size: 13px; font-weight: 800; color: #111; margin-bottom: 2px;">
               ${station.name}
             </div>
@@ -217,19 +244,36 @@ export const ChargingMap: React.FC<ChargingMapProps> = ({
             btn.onclick = () => onSelectStation(station);
           }
         });
-
-        if (isSelected) {
-          marker.openPopup();
-          mapInstanceRef.current.panTo([station.latitude, station.longitude], {
-            animate: true,
-            duration: 0.6,
-          });
-        }
       });
     };
 
     updateMarkers();
   }, [stations, activeVehicle, selectedStationId]);
+
+  // 4. Charger Card / Search Selection -> Auto-Center Map & Open Marker Popup
+  useEffect(() => {
+    if (!selectedStationId || !mapInstanceRef.current) return;
+
+    const targetStation = stations.find((s) => s.id === selectedStationId);
+    if (
+      targetStation &&
+      targetStation.latitude &&
+      targetStation.longitude &&
+      !isNaN(targetStation.latitude) &&
+      !isNaN(targetStation.longitude)
+    ) {
+      // Smooth close-up focus on selected charger (zoom 15)
+      mapInstanceRef.current.flyTo([targetStation.latitude, targetStation.longitude], 15, {
+        duration: 0.9,
+        easeLinearity: 0.25,
+      });
+
+      const marker = stationMarkersMapRef.current.get(selectedStationId);
+      if (marker) {
+        marker.openPopup();
+      }
+    }
+  }, [selectedStationId, stations]);
 
   return (
     <div className="relative w-full h-full min-h-[380px] lg:min-h-[600px] rounded-3xl overflow-hidden border border-white/15 bg-[#0A0A0F] shadow-2xl">
@@ -249,7 +293,7 @@ export const ChargingMap: React.FC<ChargingMapProps> = ({
         <button
           type="button"
           onClick={onRecenterUser}
-          className="p-3 rounded-2xl bg-[#0D0D14]/90 backdrop-blur-md border border-white/15 text-white hover:text-[#00FF66] hover:border-[#00FF66] transition-all shadow-xl flex items-center gap-2 text-xs font-semibold"
+          className="p-3 rounded-2xl bg-[#0D0D14]/90 backdrop-blur-md border border-white/15 text-white hover:text-[#00FF66] hover:border-[#00FF66] transition-all shadow-xl flex items-center gap-2 text-xs font-semibold active:scale-95"
           title="Re-center map to my GPS location"
         >
           <Locate className="w-4 h-4 text-[#00FF66]" />

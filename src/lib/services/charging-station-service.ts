@@ -191,16 +191,16 @@ export async function fetchNearbyStations(
  */
 export async function searchLocationGeocoding(
   query: string
-): Promise<{ lat: number; lng: number; displayName: string } | null> {
+): Promise<{ lat: number; lng: number; displayName: string; zoom?: number } | null> {
   if (!query || query.trim().length < 2) return null;
 
   try {
     const cleanQuery = encodeURIComponent(query.trim());
     const res = await fetch(
-      `https://nominatim.openstreetmap.org/search?format=json&q=${cleanQuery}&limit=1`,
+      `https://nominatim.openstreetmap.org/search?format=json&q=${cleanQuery}&limit=1&addressdetails=1`,
       {
         headers: {
-          'User-Agent': 'ChargeGo-App/1.0',
+          'User-Agent': 'ChargeGoh-EV-App/1.0',
           'Accept-Language': 'en',
         },
       }
@@ -211,10 +211,23 @@ export async function searchLocationGeocoding(
     const data = await res.json();
     if (Array.isArray(data) && data.length > 0) {
       const first = data[0];
+      const type = first.type || first.class || '';
+      
+      // Determine optimal zoom level based on place hierarchy
+      let zoom = 13;
+      if (['city', 'administrative', 'state', 'county'].includes(type)) {
+        zoom = 12;
+      } else if (['suburb', 'town', 'neighbourhood', 'village'].includes(type)) {
+        zoom = 13;
+      } else if (['road', 'street', 'highway', 'building', 'amenity', 'landmark'].includes(type)) {
+        zoom = 15;
+      }
+
       return {
         lat: parseFloat(first.lat),
         lng: parseFloat(first.lon),
         displayName: first.display_name,
+        zoom,
       };
     }
     return null;
