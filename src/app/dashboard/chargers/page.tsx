@@ -318,74 +318,77 @@ export default function FindChargersPage() {
         isLocationDenied={isLocationDenied}
       />
 
-      {/* Map & Results Section */}
-      <div ref={mapSectionRef} id="charging-stations-map-section" aria-label="Charging stations map" className="space-y-6 scroll-mt-20">
-        {/* Error & Network Status Banner at Map Section */}
-        {errorMsg && (
-          <div className="p-4 rounded-2xl bg-red-500/10 border border-red-500/30 text-xs text-red-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-in fade-in">
-            <div className="flex items-center gap-2.5">
-              <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
-              <span>{errorMsg}</span>
-            </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => loadStations(currentLocation, destination)}
-              className="self-start sm:self-auto text-xs border-red-500/30 hover:border-red-500"
+      {/* Error & Network Status Banner at Map Section */}
+      {errorMsg && (
+        <div className="p-4 rounded-2xl bg-red-500/10 border border-red-500/30 text-xs text-red-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-in fade-in">
+          <div className="flex items-center gap-2.5">
+            <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
+            <span>{errorMsg}</span>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => loadStations(currentLocation, destination)}
+            className="self-start sm:self-auto text-xs border-red-500/30 hover:border-red-500"
+          >
+            Try Again
+          </Button>
+        </div>
+      )}
+
+      {/* 2. Top Highlighted Best Charger Match */}
+      {bestMatch && categoryFilter === 'best_match' && (
+        <BestChargerCard
+          bestMatch={bestMatch}
+          activeVehicle={activeVehicle}
+          onOpenDetails={(st) => {
+            setSelectedStation(st);
+            setIsDetailsModalOpen(true);
+          }}
+          onUseCharger={(ranked) => setUseChargerData(ranked)}
+        />
+      )}
+
+      {/* 3. Category & Filter Tabs */}
+      <div className="flex items-center justify-between gap-3 overflow-x-auto no-scrollbar pb-1 text-xs">
+        <div className="flex items-center gap-1.5 shrink-0">
+          {[
+            { id: 'best_match', label: '⚡ Best Match' },
+            { id: 'favorites', label: `⭐ Favorites (${favoriteChargers.length})` },
+            { id: 'compatible', label: '🟢 Compatible' },
+            { id: 'fastest', label: '🚀 Fastest' },
+            { id: 'nearest', label: '📍 Nearest' },
+            { id: 'all', label: '🌐 All Stations' },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setCategoryFilter(tab.id as any)}
+              className={`px-3.5 py-2 rounded-xl font-bold font-mono transition-all ${
+                categoryFilter === tab.id
+                  ? 'bg-[#00FF66] text-[#070709] shadow-[0_0_15px_rgba(0,255,102,0.2)]'
+                  : 'bg-white/5 text-gray-300 hover:bg-white/10 hover:text-white'
+              }`}
             >
-              Try Again
-            </Button>
-          </div>
-        )}
-
-        {/* 2. Top Highlighted Best Charger Match */}
-        {bestMatch && categoryFilter === 'best_match' && (
-          <BestChargerCard
-            bestMatch={bestMatch}
-            activeVehicle={activeVehicle}
-            onOpenDetails={(st) => {
-              setSelectedStation(st);
-              setIsDetailsModalOpen(true);
-            }}
-            onUseCharger={(ranked) => setUseChargerData(ranked)}
-          />
-        )}
-
-        {/* 3. Category & Filter Tabs */}
-        <div className="flex items-center justify-between gap-3 overflow-x-auto no-scrollbar pb-1 text-xs">
-          <div className="flex items-center gap-1.5 shrink-0">
-            {[
-              { id: 'best_match', label: '⚡ Best Match' },
-              { id: 'favorites', label: `⭐ Favorites (${favoriteChargers.length})` },
-              { id: 'compatible', label: '🟢 Compatible' },
-              { id: 'fastest', label: '🚀 Fastest' },
-              { id: 'nearest', label: '📍 Nearest' },
-              { id: 'all', label: '🌐 All Stations' },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setCategoryFilter(tab.id as any)}
-                className={`px-3.5 py-2 rounded-xl font-bold font-mono transition-all ${
-                  categoryFilter === tab.id
-                    ? 'bg-[#00FF66] text-[#070709] shadow-[0_0_15px_rgba(0,255,102,0.2)]'
-                    : 'bg-white/5 text-gray-300 hover:bg-white/10 hover:text-white'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-
-          <span className="text-gray-400 font-mono text-[11px] shrink-0">
-            {rankedStations.length} station{rankedStations.length === 1 ? '' : 's'} found
-          </span>
+              {tab.label}
+            </button>
+          ))}
         </div>
 
-        {/* 4. Split Grid: Map View (7 cols) + Ranked Station Cards List (5 cols) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          {/* Leaflet Map */}
-          <div className="lg:col-span-7 h-[360px] sm:h-[420px] lg:h-[620px] rounded-2xl overflow-hidden border border-white/15 shadow-2xl relative">
+        <span className="text-gray-400 font-mono text-[11px] shrink-0">
+          {rankedStations.length} station{rankedStations.length === 1 ? '' : 's'} found
+        </span>
+      </div>
+
+      {/* 4. Split Grid: Map View (7 cols) + Ranked Station Cards List (5 cols) — Exact Map Target */}
+      <div
+        ref={mapSectionRef}
+        id="charging-stations-map-section"
+        aria-label="Charging stations map and discovery"
+        className="grid grid-cols-1 lg:grid-cols-12 gap-6 scroll-mt-20"
+      >
+        {/* Leaflet Map */}
+        <div className="lg:col-span-7 h-[360px] sm:h-[420px] lg:h-[620px] rounded-2xl overflow-hidden border border-white/15 shadow-2xl relative">
             <ChargingMap
               userLat={currentLocation.lat}
               userLng={currentLocation.lng}
@@ -444,7 +447,6 @@ export default function FindChargersPage() {
             )}
           </div>
         </div>
-      </div>
 
       {/* Station Details Modal */}
       {selectedStation && (
