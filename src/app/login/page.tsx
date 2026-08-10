@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Zap, Mail, Lock, ArrowRight } from 'lucide-react';
+import { Zap, Mail, Lock, ArrowRight, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Card } from '@/components/ui/Card';
@@ -21,11 +21,17 @@ export default function LoginPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email || !email.includes('@')) {
+    const cleanEmail = email.trim();
+
+    if (!cleanEmail || !cleanEmail.includes('@')) {
       setError('Please enter a valid email address.');
       return;
     }
-    if (!password || password.length < 6) {
+    if (!password) {
+      setError('Please enter your password.');
+      return;
+    }
+    if (password.length < 6) {
       setError('Password must be at least 6 characters long.');
       return;
     }
@@ -33,7 +39,7 @@ export default function LoginPage() {
     setIsLoading(true);
     setError('');
 
-    const res = await login(email, password);
+    const res = await login(cleanEmail, password);
     setIsLoading(false);
 
     if (res.error) {
@@ -63,8 +69,9 @@ export default function LoginPage() {
         </div>
 
         {error && (
-          <div className="mb-4 p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-xs text-red-400 text-center leading-relaxed">
-            {error}
+          <div className="mb-4 p-3.5 rounded-xl bg-red-500/10 border border-red-500/30 text-xs text-red-400 leading-relaxed flex items-center gap-2.5 animate-in fade-in">
+            <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
+            <span>{error}</span>
           </div>
         )}
 
@@ -76,6 +83,7 @@ export default function LoginPage() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             leftIcon={<Mail className="w-4 h-4" />}
+            disabled={isLoading}
             required
           />
 
@@ -86,6 +94,7 @@ export default function LoginPage() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             leftIcon={<Lock className="w-4 h-4" />}
+            disabled={isLoading}
             required
           />
 
@@ -95,6 +104,7 @@ export default function LoginPage() {
                 type="checkbox"
                 checked={rememberMe}
                 onChange={(e) => setRememberMe(e.target.checked)}
+                disabled={isLoading}
                 className="w-4 h-4 rounded bg-[#121218] border-white/20 text-[#00FF66] focus:ring-[#00FF66]"
               />
               <span>Remember me</span>
@@ -104,8 +114,16 @@ export default function LoginPage() {
             </Link>
           </div>
 
-          <Button variant="neon" size="lg" type="submit" isLoading={isLoading} className="w-full mt-2" rightIcon={<ArrowRight className="w-4 h-4" />}>
-            Log In
+          <Button
+            variant="neon"
+            size="lg"
+            type="submit"
+            isLoading={isLoading}
+            disabled={isLoading}
+            className="w-full mt-2 font-bold"
+            rightIcon={<ArrowRight className="w-4 h-4" />}
+          >
+            {isLoading ? 'Logging in...' : 'Log In'}
           </Button>
         </form>
 

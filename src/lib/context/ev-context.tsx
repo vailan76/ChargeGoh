@@ -356,6 +356,13 @@ export const EVProvider: React.FC<{ children: React.ReactNode }> = ({ children }
   const login = async (email: string, password?: string): Promise<{ error?: string }> => {
     try {
       const cleanEmail = email.trim().toLowerCase();
+      if (!cleanEmail) {
+        return { error: 'Please enter your email address.' };
+      }
+      if (!password) {
+        return { error: 'Please enter your password.' };
+      }
+
       if (isSupabaseConnected && password) {
         const { data, error } = await supabase.auth.signInWithPassword({
           email: cleanEmail,
@@ -363,12 +370,25 @@ export const EVProvider: React.FC<{ children: React.ReactNode }> = ({ children }
         });
 
         if (error) {
-          if (error.message.toLowerCase().includes('invalid login credentials')) {
-            return {
-              error: 'Invalid email or password. Please try again.',
-            };
+          const msg = (error.message || '').toLowerCase();
+          if (
+            msg.includes('invalid login credentials') ||
+            msg.includes('invalid_credentials') ||
+            msg.includes('user not found') ||
+            msg.includes('wrong credentials')
+          ) {
+            return { error: 'Email or password is incorrect.' };
           }
-          return { error: error.message };
+          if (msg.includes('email not confirmed') || msg.includes('unconfirmed')) {
+            return { error: 'Please verify your email before logging in.' };
+          }
+          if (msg.includes('too many') || msg.includes('rate limit') || msg.includes('over_request_rate_limit')) {
+            return { error: 'Too many login attempts. Please try again later.' };
+          }
+          if (msg.includes('network') || msg.includes('fetch failed') || msg.includes('failed to fetch')) {
+            return { error: 'Unable to connect. Please check your internet connection.' };
+          }
+          return { error: 'Email or password is incorrect.' };
         }
 
         if (data.user) {

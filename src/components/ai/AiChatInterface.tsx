@@ -86,9 +86,9 @@ export const AiChatInterface: React.FC = () => {
   ];
 
   return (
-    <div className="flex flex-col h-[calc(100vh-10rem)] max-w-5xl mx-auto space-y-4">
+    <div className="flex flex-col h-[calc(100vh-13rem)] sm:h-[calc(100vh-10rem)] max-w-5xl mx-auto space-y-3 sm:space-y-4">
       {/* 1. Context Banner */}
-      <div className="p-3.5 sm:p-4 rounded-2xl bg-[#0D0D14] border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs shrink-0">
+      <div className="p-3 sm:p-4 rounded-2xl bg-[#0D0D14] border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs shrink-0">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-[#00FF66]/10 text-[#00FF66] flex items-center justify-center font-bold shrink-0">
             {isBike ? <Bike className="w-5 h-5" /> : <Car className="w-5 h-5" />}
@@ -223,7 +223,7 @@ export const AiChatInterface: React.FC = () => {
       </Card>
 
       {/* 3. Quick Suggestion Prompt Chips */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs shrink-0">
+      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 text-xs shrink-0">
         <span className="text-[10px] font-mono text-gray-500 uppercase shrink-0">
           Ask:
         </span>

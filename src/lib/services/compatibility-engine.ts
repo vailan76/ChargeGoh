@@ -350,7 +350,7 @@ export function checkChargerCompatibility(
   const vehicleConnector = vehicle.connectorType || 'CCS2';
 
   // 1. Exact Match on CCS2 (Car DC Fast)
-  const ccs2Connector = stationConnectors.find((c: StationConnector) => c.type === 'CCS2');
+  const ccs2Connector = stationConnectors.find((c: StationConnector) => c.type === 'CCS2' && c.powerKw > 0);
   if (vehicleConnector === 'CCS2' && ccs2Connector) {
     const powerKw = ccs2Connector.powerKw || 50;
     const isOptimal = powerKw >= (vehicle.maxDcKw || 50) * 0.7;
@@ -368,7 +368,7 @@ export function checkChargerCompatibility(
   // 2. Fallback on Type 2 AC for CCS2 Cars (e.g. Tata Nexon EV, MG ZS EV)
   if (vehicleConnector === 'CCS2') {
     const type2AC = stationConnectors.find(
-      (c: StationConnector) => c.type === 'Type 2' || (c.currentType === 'AC' && c.powerKw <= 22)
+      (c: StationConnector) => (c.type === 'Type 2' || (c.currentType === 'AC' && c.powerKw <= 22)) && c.powerKw > 0
     );
     if (type2AC) {
       const powerKw = type2AC.powerKw || 7.2;

@@ -105,3 +105,17 @@
 ::-webkit-scrollbar-thumb:hover {
   background: #00FF66;
 }
+
+/* Hide scrollbar for clean mobile horizontal scrolling */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Mobile touch enhancement */
+button, a, input, select {
+  -webkit-tap-highlight-color: transparent;
+}

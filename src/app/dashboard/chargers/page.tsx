@@ -1,41 +1,28 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useEV } from '@/lib/context/ev-context';
+import { NormalizedStation } from '@/lib/types/charging';
 import {
-  NormalizedStation,
-  ChargerFilterState,
-  CompatibilityResult,
-} from '@/lib/types/charging';
-import {
-  fetchNearbyStations,
-  searchLocationGeocoding,
-} from '@/lib/services/charging-station-service';
-import { checkChargerCompatibility } from '@/lib/services/compatibility-engine';
-import {
+  calculateRangeAssessment,
   rankStationsForVehicle,
   getBestStationMatch,
-  calculateRangeAssessment,
   RankedStation,
 } from '@/lib/services/smart-discovery-engine';
+import { fetchNearbyStations, searchLocationGeocoding } from '@/lib/services/charging-station-service';
 import { buildEVHealthSummary } from '@/lib/services/performance-engine';
-import { ChargingMap, LocationCoordinates } from '@/components/chargers/ChargingMap';
+import { SmartDiscoveryHeader } from '@/components/chargers/SmartDiscoveryHeader';
+import { ChargingMap } from '@/components/chargers/ChargingMap';
 import { ChargingStationCard } from '@/components/chargers/ChargingStationCard';
 import { ChargingStationDetailsModal } from '@/components/chargers/ChargingStationDetailsModal';
-import { SmartDiscoveryHeader } from '@/components/chargers/SmartDiscoveryHeader';
 import { BestChargerCard } from '@/components/chargers/BestChargerCard';
 import { UseThisChargerModal } from '@/components/chargers/UseThisChargerModal';
-import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import {
-  MapPin,
   AlertCircle,
-  AlertTriangle,
-  Locate,
-  RefreshCw,
   Zap,
-  CheckCircle2,
-  SlidersHorizontal,
+  MapPin,
+  Clock,
   Sparkles,
   ArrowRight,
   Navigation,
@@ -78,6 +65,24 @@ export default function FindChargersPage() {
   const [selectedStation, setSelectedStation] = useState<NormalizedStation | null>(null);
   const [isDetailsModalOpen, setIsDetailsModalOpen] = useState<boolean>(false);
   const [useChargerData, setUseChargerData] = useState<RankedStation | null>(null);
+
+  // Reference to Map & Results section for smooth auto-scroll
+  const mapSectionRef = useRef<HTMLDivElement>(null);
+
+  // Smooth scroll to map section with sticky header offset
+  const scrollToMap = useCallback(() => {
+    if (typeof window === 'undefined' || !mapSectionRef.current) return;
+    
+    // Smooth scroll accounting for sticky top bar
+    const headerOffset = 72;
+    const elementPosition = mapSectionRef.current.getBoundingClientRect().top;
+    const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
+
+    window.scrollTo({
+      top: Math.max(0, offsetPosition),
+      behavior: 'smooth',
+    });
+  }, []);
 
   // Calculate real-world range feasibility from current location
   const rangeAssessment = useMemo(() => {
@@ -133,7 +138,7 @@ export default function FindChargersPage() {
 
       setIsLoadingStations(false);
       setStations(allStations);
-    } catch (err: any) {
+    } catch {
       setIsLoadingStations(false);
       setErrorMsg('Unable to connect to charging station registry.');
       setStations([]);
@@ -159,7 +164,7 @@ export default function FindChargersPage() {
           // Destination remains completely untouched
           loadStations(newOrigin, destination);
         },
-        (err) => {
+        () => {
           setIsLocating(false);
           setIsLocationDenied(true);
           loadStations(currentLocation, destination);
@@ -176,10 +181,13 @@ export default function FindChargersPage() {
     requestLocation();
   }, []);
 
-  // Manual Origin Search Handler (updates ONLY currentLocation)
+  // Manual Origin Search Handler (Immediate UI scroll + background fetch)
   const handleSearchCurrentLocation = async (originQuery: string) => {
     const trimmed = originQuery.trim();
     if (!trimmed) return;
+
+    // 1. FIRST — IMMEDIATELY start smooth scroll to map
+    scrollToMap();
 
     setIsLoadingStations(true);
     setErrorMsg('');
@@ -201,31 +209,33 @@ export default function FindChargersPage() {
 
   // Destination Search Handler (updates ONLY destination)
   const handleSearchDestination = async (destQuery: string) => {
-    const trimmed = destQuery.trim();
-    setDestinationName(trimmed);
+    await handleFindBestChargers(destQuery);
+  };
 
-    if (!trimmed) {
+  // Find Best Charger action handler (IMMEDIATE smooth scroll FIRST, background fetch second)
+  const handleFindBestChargers = async (destQueryOverride?: string) => {
+    // 1. FIRST — IMMEDIATELY start smooth scroll to map
+    scrollToMap();
+
+    const queryToUse =
+      typeof destQueryOverride === 'string'
+        ? destQueryOverride.trim()
+        : destinationName.trim();
+
+    setDestinationName(queryToUse);
+    setIsLoadingStations(true);
+    setErrorMsg('');
+
+    // 2. Background search and dual-source aggregation
+    if (!queryToUse) {
+      // If destination is empty, search around current location
       setDestination(null);
       setSelectedStation(null);
       await loadStations(currentLocation, null);
       return;
     }
 
-    // Check if user is searching for a charger by name
-    const matchedStation = stations.find(
-      (s) =>
-        s.name.toLowerCase().includes(trimmed.toLowerCase()) ||
-        s.operator.toLowerCase().includes(trimmed.toLowerCase())
-    );
-
-    if (matchedStation && matchedStation.latitude && matchedStation.longitude) {
-      setSelectedStation(matchedStation);
-      return;
-    }
-
-    setIsLoadingStations(true);
-    setErrorMsg('');
-    const geo = await searchLocationGeocoding(trimmed);
+    const geo = await searchLocationGeocoding(queryToUse);
     if (geo) {
       const newDest: LocationPoint = {
         name: geo.displayName.split(',')[0],
@@ -237,9 +247,37 @@ export default function FindChargersPage() {
       setSelectedStation(null);
       await loadStations(currentLocation, newDest);
     } else {
-      setErrorMsg(`No destination found for "${trimmed}". Try searching for a nearby city or area (e.g. Margao, Panaji).`);
+      setErrorMsg(
+        `No destination found for "${queryToUse}". Try searching for a nearby city or area (e.g. Margao, Panaji).`
+      );
       setIsLoadingStations(false);
     }
+  };
+
+  // Handler when user selects an autocomplete suggestion for Current Location
+  const handleSelectCurrentLocation = async (loc: { name: string; lat: number; lng: number }) => {
+    const newOrigin: LocationPoint = {
+      name: loc.name,
+      lat: loc.lat,
+      lng: loc.lng,
+    };
+    setCurrentLocation(newOrigin);
+    // Destination remains completely untouched
+    await loadStations(newOrigin, destination);
+  };
+
+  // Handler when user selects an autocomplete suggestion for Destination
+  const handleSelectDestination = async (loc: { name: string; lat: number; lng: number }) => {
+    const newDest: LocationPoint = {
+      name: loc.name,
+      lat: loc.lat,
+      lng: loc.lng,
+    };
+    setDestination(newDest);
+    setDestinationName(loc.name);
+    setSelectedStation(null);
+    // Current Location remains completely untouched
+    await loadStations(currentLocation, newDest);
   };
 
   const favoriteIds = useMemo(() => favoriteChargers.map((f) => f.stationId), [favoriteChargers]);
@@ -271,164 +309,160 @@ export default function FindChargersPage() {
         currentLocationName={currentLocation.name}
         onUseCurrentLocation={requestLocation}
         onSearchCurrentLocation={handleSearchCurrentLocation}
+        onSelectCurrentLocation={handleSelectCurrentLocation}
         destinationName={destinationName}
         onSearchDestination={handleSearchDestination}
-        onFindBestChargers={() => loadStations(currentLocation, destination)}
+        onSelectDestination={handleSelectDestination}
+        onFindBestChargers={handleFindBestChargers}
         isLocating={isLocating}
         isLocationDenied={isLocationDenied}
       />
 
-      {/* Error & Network Status Banner */}
-      {errorMsg && (
-        <div className="p-4 rounded-2xl bg-red-500/10 border border-red-500/30 text-xs text-red-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-in fade-in">
-          <div className="flex items-center gap-2.5">
-            <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
-            <span>{errorMsg}</span>
-          </div>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => loadStations(currentLocation, destination)}
-            className="self-start sm:self-auto text-xs border-red-500/30 hover:border-red-500"
-          >
-            Try Again
-          </Button>
-        </div>
-      )}
-
-      {/* 2. Top Highlighted Best Charger Match */}
-      {bestMatch && categoryFilter === 'best_match' && (
-        <BestChargerCard
-          bestMatch={bestMatch}
-          activeVehicle={activeVehicle}
-          onOpenDetails={(st) => {
-            setSelectedStation(st);
-            setIsDetailsModalOpen(true);
-          }}
-          onUseCharger={(ranked) => setUseChargerData(ranked)}
-        />
-      )}
-
-      {/* 3. Category & Filter Tabs */}
-      <div className="flex items-center justify-between gap-3 overflow-x-auto pb-1 text-xs">
-        <div className="flex items-center gap-1.5 shrink-0">
-          {[
-            { id: 'best_match', label: '⚡ Best Match' },
-            { id: 'favorites', label: `⭐ Favorites (${favoriteChargers.length})` },
-            { id: 'compatible', label: '🟢 Compatible' },
-            { id: 'fastest', label: '🚀 Fastest' },
-            { id: 'nearest', label: '📍 Nearest' },
-            { id: 'all', label: '🌐 All Stations' },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setCategoryFilter(tab.id as any)}
-              className={`px-3.5 py-2 rounded-xl font-bold font-mono transition-all ${
-                categoryFilter === tab.id
-                  ? 'bg-[#00FF66] text-[#070709] shadow-[0_0_15px_rgba(0,255,102,0.2)]'
-                  : 'bg-white/5 text-gray-300 hover:bg-white/10 hover:text-white'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-
-        <span className="text-gray-400 font-mono text-[11px] shrink-0">
-          {rankedStations.length} station{rankedStations.length === 1 ? '' : 's'} found
-        </span>
-      </div>
-
-      {/* 4. Split Grid: Map View (7 cols) + Ranked Station Cards List (5 cols) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Leaflet Map */}
-        <div className="lg:col-span-7 h-[420px] lg:h-[620px] rounded-2xl overflow-hidden border border-white/15 shadow-2xl relative">
-          <ChargingMap
-            userLat={currentLocation.lat}
-            userLng={currentLocation.lng}
-            userLocationName={currentLocation.name}
-            destination={destination}
-            stations={stations}
-            activeVehicle={activeVehicle}
-            selectedStationId={selectedStation?.id}
-            onSelectStation={(st) => setSelectedStation(st)}
-            onRecenterUser={requestLocation}
-            isLoading={isLoadingStations}
-          />
-        </div>
-
-        {/* Station Cards List */}
-        <div className="lg:col-span-5 space-y-3 max-h-[620px] overflow-y-auto pr-1">
-          {isLoadingStations ? (
-            <div className="p-8 rounded-2xl bg-[#0D0D14] border border-white/10 text-center space-y-3">
-              <div className="w-8 h-8 border-2 border-[#00FF66] border-t-transparent rounded-full animate-spin mx-auto" />
-              <p className="text-xs text-gray-400 font-mono">
-                Finding chargers for your {activeVehicle ? `${activeVehicle.brand} ${activeVehicle.model}` : 'EV'}...
-              </p>
+      {/* Map & Results Section */}
+      <div ref={mapSectionRef} id="charging-stations-map-section" aria-label="Charging stations map" className="space-y-6 scroll-mt-20">
+        {/* Error & Network Status Banner at Map Section */}
+        {errorMsg && (
+          <div className="p-4 rounded-2xl bg-red-500/10 border border-red-500/30 text-xs text-red-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-in fade-in">
+            <div className="flex items-center gap-2.5">
+              <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
+              <span>{errorMsg}</span>
             </div>
-          ) : rankedStations.length === 0 ? (
-            <div className="p-8 rounded-2xl bg-[#0D0D14] border border-white/10 text-center space-y-3">
-              <AlertCircle className="w-8 h-8 text-amber-400 mx-auto" />
-              <h3 className="text-base font-bold text-white">No matching chargers found in this view.</h3>
-              <p className="text-xs text-gray-400 max-w-xs mx-auto">
-                {stations.length > 0
-                  ? `Found ${stations.length} public chargers nearby, but none directly match your ${activeVehicle?.model || 'EV'}'s ${activeVehicle?.connectorType || 'plug'} connector or current battery reach.`
-                  : 'Try expanding your search or clearing the destination.'}
-              </p>
-              {stations.length > 0 && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => loadStations(currentLocation, destination)}
+              className="self-start sm:self-auto text-xs border-red-500/30 hover:border-red-500"
+            >
+              Try Again
+            </Button>
+          </div>
+        )}
+
+        {/* 2. Top Highlighted Best Charger Match */}
+        {bestMatch && categoryFilter === 'best_match' && (
+          <BestChargerCard
+            bestMatch={bestMatch}
+            activeVehicle={activeVehicle}
+            onOpenDetails={(st) => {
+              setSelectedStation(st);
+              setIsDetailsModalOpen(true);
+            }}
+            onUseCharger={(ranked) => setUseChargerData(ranked)}
+          />
+        )}
+
+        {/* 3. Category & Filter Tabs */}
+        <div className="flex items-center justify-between gap-3 overflow-x-auto no-scrollbar pb-1 text-xs">
+          <div className="flex items-center gap-1.5 shrink-0">
+            {[
+              { id: 'best_match', label: '⚡ Best Match' },
+              { id: 'favorites', label: `⭐ Favorites (${favoriteChargers.length})` },
+              { id: 'compatible', label: '🟢 Compatible' },
+              { id: 'fastest', label: '🚀 Fastest' },
+              { id: 'nearest', label: '📍 Nearest' },
+              { id: 'all', label: '🌐 All Stations' },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setCategoryFilter(tab.id as any)}
+                className={`px-3.5 py-2 rounded-xl font-bold font-mono transition-all ${
+                  categoryFilter === tab.id
+                    ? 'bg-[#00FF66] text-[#070709] shadow-[0_0_15px_rgba(0,255,102,0.2)]'
+                    : 'bg-white/5 text-gray-300 hover:bg-white/10 hover:text-white'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          <span className="text-gray-400 font-mono text-[11px] shrink-0">
+            {rankedStations.length} station{rankedStations.length === 1 ? '' : 's'} found
+          </span>
+        </div>
+
+        {/* 4. Split Grid: Map View (7 cols) + Ranked Station Cards List (5 cols) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          {/* Leaflet Map */}
+          <div className="lg:col-span-7 h-[360px] sm:h-[420px] lg:h-[620px] rounded-2xl overflow-hidden border border-white/15 shadow-2xl relative">
+            <ChargingMap
+              userLat={currentLocation.lat}
+              userLng={currentLocation.lng}
+              userLocationName={currentLocation.name}
+              destination={destination}
+              stations={stations}
+              activeVehicle={activeVehicle}
+              selectedStationId={selectedStation?.id}
+              onSelectStation={(st) => setSelectedStation(st)}
+              onRecenterUser={requestLocation}
+              isLoading={isLoadingStations}
+            />
+          </div>
+
+          {/* Station Cards List */}
+          <div className="lg:col-span-5 space-y-3 max-h-[620px] overflow-y-auto pr-1">
+            {isLoadingStations ? (
+              <div className="p-8 rounded-2xl bg-[#0D0D14] border border-white/10 text-center space-y-3">
+                <div className="w-8 h-8 border-2 border-[#00FF66] border-t-transparent rounded-full animate-spin mx-auto" />
+                <p className="text-xs text-gray-400 font-mono">
+                  Finding chargers for your {activeVehicle ? `${activeVehicle.brand} ${activeVehicle.model}` : 'EV'}...
+                </p>
+              </div>
+            ) : rankedStations.length === 0 ? (
+              <div className="p-8 rounded-2xl bg-[#0D0D14] border border-white/10 text-center space-y-3">
+                <AlertCircle className="w-8 h-8 text-amber-400 mx-auto" />
+                <h4 className="text-sm font-bold text-white">No Matching Chargers Found</h4>
+                <p className="text-xs text-gray-400 leading-relaxed max-w-xs mx-auto">
+                  {destination
+                    ? `No public chargers found near ${destination.name}. Try expanding the search radius or choosing a nearby city.`
+                    : 'No public chargers found in this immediate area.'}
+                </p>
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => setCategoryFilter('all')}
-                  className="text-xs border-[#00FF66]/30 text-[#00FF66] hover:bg-[#00FF66]/10"
+                  className="mt-2 text-xs"
                 >
-                  View All {stations.length} Public Chargers
+                  View All Stations in Region
                 </Button>
-              )}
-            </div>
-          ) : (
-            rankedStations.map((r) => (
-              <div key={r.station.id} className="space-y-1.5">
-                {!r.isWithinRange && (
-                  <div className="px-3 py-1 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400 text-[10px] font-mono flex items-center gap-1.5">
-                    <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-                    <span>⚠ Outside estimated battery reach (~{rangeAssessment.estimatedRemainingKm} km)</span>
-                  </div>
-                )}
+              </div>
+            ) : (
+              rankedStations.map((ranked) => (
                 <ChargingStationCard
-                  station={r.station}
+                  key={ranked.station.id}
+                  station={ranked.station}
                   activeVehicle={activeVehicle}
-                  isSelected={selectedStation?.id === r.station.id}
+                  isSelected={selectedStation?.id === ranked.station.id}
                   onSelect={(st) => setSelectedStation(st)}
                   onOpenDetails={(st) => {
                     setSelectedStation(st);
                     setIsDetailsModalOpen(true);
                   }}
                 />
-              </div>
-            ))
-          )}
+              ))
+            )}
+          </div>
         </div>
       </div>
 
-      {/* 5. Station Details & Direct Routing Modal */}
-      {selectedStation && isDetailsModalOpen && (
+      {/* Station Details Modal */}
+      {selectedStation && (
         <ChargingStationDetailsModal
-          station={selectedStation}
-          activeVehicle={activeVehicle}
           isOpen={isDetailsModalOpen}
           onClose={() => setIsDetailsModalOpen(false)}
+          station={selectedStation}
+          activeVehicle={activeVehicle}
         />
       )}
 
-      {/* 6. Smart Charging Planner Quick Sheet */}
+      {/* Use This Charger Action Modal */}
       {useChargerData && (
         <UseThisChargerModal
+          isOpen={!!useChargerData}
+          onClose={() => setUseChargerData(null)}
           rankedStation={useChargerData}
           activeVehicle={activeVehicle}
-          isOpen={Boolean(useChargerData)}
-          onClose={() => setUseChargerData(null)}
         />
       )}
     </div>

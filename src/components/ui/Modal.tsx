@@ -54,7 +54,7 @@ export const Modal: React.FC<ModalProps> = ({
       {/* Modal Dialog Box */}
       <div
         className={cn(
-          'relative w-full bg-[#0F0F14] border border-white/15 rounded-2xl shadow-2xl p-6 overflow-hidden z-10 text-white',
+          'relative w-full max-h-[90vh] overflow-y-auto bg-[#0F0F14] border border-white/15 rounded-2xl shadow-2xl p-4 sm:p-6 z-10 text-white',
           maxWMap[maxWidth]
         )}
       >

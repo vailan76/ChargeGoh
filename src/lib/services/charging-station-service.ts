@@ -167,7 +167,12 @@ export async function fetchNearbyStations(
 
     const json = await res.json();
     const rawList: any[] = Array.isArray(json.stations) ? json.stations : [];
-    const normalized = rawList.map((item) => normalizeOcmPoi(item, lat, lng));
+    const normalized: NormalizedStation[] = rawList.map((item) => {
+      if (item && item.connectors && Array.isArray(item.connectors) && typeof item.latitude === 'number') {
+        return item as NormalizedStation;
+      }
+      return normalizeOcmPoi(item, lat, lng);
+    });
 
     // Sort initially by distance
     normalized.sort((a, b) => a.distanceKm - b.distanceKm);
@@ -234,5 +239,60 @@ export async function searchLocationGeocoding(
   } catch (err) {
     console.warn('Nominatim geocoding error:', err);
     return null;
+  }
+}
+
+export interface LocationSuggestion {
+  displayName: string;
+  primaryText: string;
+  secondaryText: string;
+  lat: number;
+  lng: number;
+  type?: string;
+}
+
+/**
+ * OpenStreetMap Nominatim multi-result location suggestions for Google Maps style autocomplete
+ */
+export async function searchLocationSuggestions(
+  query: string,
+  limit = 5
+): Promise<LocationSuggestion[]> {
+  if (!query || query.trim().length < 2) return [];
+
+  try {
+    const cleanQuery = encodeURIComponent(query.trim());
+    const res = await fetch(
+      `https://nominatim.openstreetmap.org/search?format=json&q=${cleanQuery}&limit=${limit}&addressdetails=1`,
+      {
+        headers: {
+          'User-Agent': 'ChargeGoh-EV-App/1.0',
+          'Accept-Language': 'en',
+        },
+      }
+    );
+
+    if (!res.ok) return [];
+
+    const data = await res.json();
+    if (!Array.isArray(data)) return [];
+
+    return data.map((item: any) => {
+      const parts = (item.display_name || '').split(',').map((p: string) => p.trim());
+      const primaryText = parts[0] || item.name || 'Location';
+      const secondaryText = parts.slice(1, 4).join(', ') || parts.slice(1).join(', ') || '';
+
+      return {
+        displayName: item.display_name,
+        primaryText,
+        secondaryText,
+        lat: parseFloat(item.lat),
+        lng: parseFloat(item.lon),
+        type: item.type || item.class || '',
+      };
+    });
+  } catch (err) {
+    console.warn('Nominatim autocomplete error:', err);
+    return [];
   }
 }

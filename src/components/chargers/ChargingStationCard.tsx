@@ -16,6 +16,7 @@ import {
   ExternalLink,
   Star,
   Clock,
+  Sparkles,
 } from 'lucide-react';
 
 interface ChargingStationCardProps {
@@ -72,6 +73,17 @@ export const ChargingStationCard: React.FC<ChargingStationCardProps> = ({
           <span className="text-[11px] font-mono font-semibold text-gray-400 truncate">
             ⚡ {station.operator}
           </span>
+          {station.rawSource === 'OCM+OSM' && (
+            <span className="px-2 py-0.5 rounded-md bg-[#00FF66]/10 border border-[#00FF66]/30 text-[#00FF66] text-[10px] font-mono font-bold flex items-center gap-1 shrink-0">
+              <Sparkles className="w-2.5 h-2.5" />
+              Multi-Source
+            </span>
+          )}
+          {station.rawSource === 'OSM' && (
+            <span className="px-2 py-0.5 rounded-md bg-blue-500/10 border border-blue-500/20 text-blue-400 text-[10px] font-mono font-medium flex items-center gap-1 shrink-0">
+              OSM
+            </span>
+          )}
           {isRecentlyUsed && (
             <span className="px-2 py-0.5 rounded-md bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 text-[10px] font-mono font-bold flex items-center gap-1 shrink-0">
               <Clock className="w-2.5 h-2.5" />

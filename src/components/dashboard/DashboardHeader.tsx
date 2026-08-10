@@ -143,7 +143,7 @@ export const DashboardHeader: React.FC = () => {
 
           {/* Garage Dropdown */}
           {garageOpen && (
-            <div className="absolute left-0 mt-2 w-72 rounded-2xl bg-[#0F0F14] border border-white/15 shadow-2xl p-2 z-50 animate-in fade-in duration-150">
+            <div className="absolute left-0 mt-2 w-[calc(100vw-2rem)] sm:w-72 max-w-xs rounded-2xl bg-[#0F0F14] border border-white/15 shadow-2xl p-2 z-50 animate-in fade-in duration-150">
               <div className="px-3 py-2 border-b border-white/10">
                 <span className="text-[10px] font-mono text-gray-400 uppercase tracking-wider block">
                   Your Garage ({vehicles.length})
@@ -217,7 +217,7 @@ export const DashboardHeader: React.FC = () => {
 
           {/* Notifications Dropdown Panel */}
           {notificationsOpen && (
-            <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl bg-[#0F0F14] border border-white/15 shadow-2xl z-50 animate-in fade-in duration-150 overflow-hidden">
+            <div className="absolute right-0 mt-2 w-[calc(100vw-2rem)] sm:w-96 max-w-sm rounded-2xl bg-[#0F0F14] border border-white/15 shadow-2xl z-50 animate-in fade-in duration-150 overflow-hidden">
               <div className="p-3.5 border-b border-white/10 flex items-center justify-between bg-white/[0.02]">
                 <div className="flex items-center gap-2">
                   <Bell className="w-4 h-4 text-[#00FF66]" />

@@ -92,8 +92,8 @@ export const DashboardSidebar: React.FC = () => {
         </div>
       </aside>
 
-      {/* Mobile Navigation Bottom Bar */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#0A0A0E]/95 backdrop-blur-lg border-t border-white/10 px-2 py-2 flex items-center justify-around">
+      {/* Mobile Navigation Bottom Bar with Safe-Area Inset Support */}
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#0A0A0E]/95 backdrop-blur-xl border-t border-white/10 px-2 py-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom))] flex items-center justify-around">
         {mobileNavItems.map((item) => {
           const Icon = item.icon;
           const isActive = checkIsActive(item.href);
@@ -103,12 +103,14 @@ export const DashboardSidebar: React.FC = () => {
               key={item.href}
               href={item.href}
               className={cn(
-                'flex flex-col items-center gap-1 p-1.5 rounded-xl text-[10px] font-medium transition-colors',
-                isActive ? 'text-[#00FF66] font-bold' : 'text-gray-400 hover:text-white'
+                'flex flex-col items-center justify-center min-w-[56px] min-h-[44px] px-2 py-1 rounded-xl text-[10px] font-medium transition-all',
+                isActive
+                  ? 'text-[#00FF66] font-bold bg-[#00FF66]/10 border border-[#00FF66]/25 shadow-[0_0_12px_rgba(0,255,102,0.15)]'
+                  : 'text-gray-400 hover:text-white'
               )}
             >
-              <Icon className={cn('w-5 h-5', isActive ? 'text-[#00FF66]' : 'text-gray-400')} />
-              <span>{item.label}</span>
+              <Icon className={cn('w-4 h-4 sm:w-5 sm:h-5', isActive ? 'text-[#00FF66]' : 'text-gray-400')} />
+              <span className="tracking-tight mt-0.5">{item.label}</span>
             </Link>
           );
         })}
